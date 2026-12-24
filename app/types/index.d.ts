@@ -94,6 +94,11 @@ declare global {
     type BillPaymentStatus = 'all' | 'pending' | 'paid';
 
     /**
+     * Estado de pago de una factura, considerando la tolerancia de pago.
+     */
+    type BillStatus = 'pending' | 'paid' | 'overpaid';
+
+    /**
      * Dirección de ordenamiento de las facturas por nombre de comercio.
      */
     type BillSortDirection = 'none' | 'asc' | 'desc';

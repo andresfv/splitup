@@ -185,13 +185,16 @@ const addMemberToBill = async (selectedMembers: Member[], bill: Bill | undefined
         await splitUpStore.deleteBillMember(deletedBillMember);
     }
 
+    //Distribuye el monto de la factura entre los miembros seleccionados; el residuo del redondeo se reparte de a 1 colón
+    const amountsPerMember = splitAmount(bill.amount, selectedMembers.length);
+
     //Luego agregamos todos los miembros seleccionados en interfaz a la factura en DB
-    for (const newBillMember of selectedMembers) {
+    for (const [i, newBillMember] of selectedMembers.entries()) {
         await splitUpStore.addBillMember(
             {
                 billId: bill.id,
                 memberId: newBillMember.id,
-                amount: roundNumber(bill.amount / selectedMembers.length, { decimals: 0 }), //Distribuye el monto de la factura entre los miembros seleccionados
+                amount: amountsPerMember[i],
             } as BillMember
         );
     }

@@ -1,6 +1,9 @@
 import { toast } from 'vue-sonner';
 
 //TODO: Mejorar validaciones del lado del servidor, de forma que devuelva errores más especificos con status 400
+//Diferencia máxima en colones (por redondeo) entre el monto de la factura y lo pagado para considerarla pagada
+const PAYMENT_TOLERANCE = 1;
+
 export const useSplitUpStore = defineStore('split-up', () => {
 
     // ***BILLS FILTER DATES***
@@ -559,21 +562,22 @@ export const useSplitUpStore = defineStore('split-up', () => {
         };
     };
 
-    const isBillPaid = (billId: number) => {
-        const billMembersByBill = getBillMembersByBillId(billId);
-        let paidAmount = 0;
-        
-        for (const bm of billMembersByBill) {
-            if (bm.isPaid) {
-                paidAmount += bm.amount;
-            }
-        }
+    /**
+     * Obtiene el estado de pago de una factura. Una diferencia de hasta PAYMENT_TOLERANCE colones
+     * (por redondeo al repartir montos) se considera pagada.
+     * @param billId El ID de la factura.
+     * @returns 'pending' si falta más de la tolerancia, 'overpaid' si sobra más de la tolerancia, si no 'paid'.
+     */
+    const getBillStatus = (billId: number): BillStatus => {
+        const { pending } = getBillSumary(billId);
 
-        const bill = bills.value.find(b => b.id === billId);
-        const billAmount = bill?.amount ?? 0;
-        
-        return billAmount <= paidAmount;
+        if (pending > PAYMENT_TOLERANCE) return 'pending';
+        if (pending < -PAYMENT_TOLERANCE) return 'overpaid';
+        return 'paid';
     }
+
+    //Las facturas sobrepagadas también se consideran pagadas
+    const isBillPaid = (billId: number) => getBillStatus(billId) !== 'pending';
 
     /**
      * Inicializa los datos necesarios para la aplicación, como miembros, comercios, facturas y relaciones factura-miembro. 
@@ -802,11 +806,12 @@ export const useSplitUpStore = defineStore('split-up', () => {
 
             if (membersCount === 0) { continue; }
             
-            const amountPerMember =  bill.amount / membersCount;
-            for(const billMember of billMemberByBill){
-                billMember.amount = amountPerMember;
+            //Montos enteros cuya suma es exactamente el monto de la factura
+            const amountsPerMember = splitAmount(bill.amount, membersCount);
+            billMemberByBill.forEach((billMember, i) => {
+                billMember.amount = amountsPerMember[i]!;
                 updateBillMember(billMember);
-            }
+            });
         }
     }
 
@@ -862,6 +867,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
         resetBillsFilter,
         getBillSumary,
         isBillPaid,
+        getBillStatus,
 
         //billMembers
         getBillMembers,

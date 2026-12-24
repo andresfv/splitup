@@ -62,8 +62,8 @@
                 </div>
 
                 <div class="mt-4 mb-4 text-center text-xl">
-                    <span v-if="billSumary.pending > 0" class="text-red-500">Pendiente</span>
-                    <span v-else-if="billSumary.pending == 0" class="text-green-500">Pagada</span>
+                    <span v-if="billStatus === 'pending'" class="text-red-500">Pendiente</span>
+                    <span v-else-if="billStatus === 'paid'" class="text-green-500">Pagada</span>
                     <span v-else class="text-yellow-500">Sobrepagada</span>
                 </div>
             </div>
@@ -120,6 +120,7 @@ const localMembers = computed(() => splitUpStore.members);
 const localBill = ref({ ...props.bill });
 
 const billSumary = computed<BillSummaryDTO>(() => splitUpStore.getBillSumary(localBill.value.id));
+const billStatus = computed<BillStatus>(() => splitUpStore.getBillStatus(localBill.value.id));
 
 const handleBillDelete = async (bill: Bill) => {
     await splitUpStore.deleteBill(bill);
