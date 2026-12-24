@@ -126,9 +126,11 @@ const billSummary = computed<BillSummaryDTO>(() => {
     return splitUpStore.getMemberBillSummary(props.member.id, props.fromDate, props.toDate);
 });
 
+//Solo se totalizan los items seleccionados que se muestran en la tarjeta (p. ej. un item pagado con filtro "pendiente" ya no cuenta)
 const billMembersSelectedAmount = computed<number>(() => {
     let billMembersSelectedAmount = 0;
-    const billMembersSelected = splitUpStore.billMembersSelected.filter(billItem => billItem.memberId === props.member.id);
+    const visibleIds = new Set(billsByMemberAndBetween.value.map(item => item.id));
+    const billMembersSelected = splitUpStore.billMembersSelected.filter(billItem => visibleIds.has(billItem.id));
 
     for (const billItem of billMembersSelected) {
             billMembersSelectedAmount += billItem.amount;
