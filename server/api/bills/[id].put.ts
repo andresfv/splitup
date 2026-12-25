@@ -13,8 +13,8 @@ export default defineEventHandler(async (event) => {
     const db = await getDb();
 
     const result = await db.run(
-      'UPDATE bill SET place = ?, amount = ?, is_paid = ?, date = ? WHERE id = ?',
-      body.placeId, body.amount, body.isPaid ? 1 : 0, body.date, id
+      'UPDATE bill SET place = ?, amount = ?, currency = ?, is_paid = ?, date = ? WHERE id = ?',
+      body.placeId, body.amount, body.currency, body.isPaid ? 1 : 0, body.date, id
     );
 
     assertFound(result.changes, 'La factura no existe');
@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
       placeId: body.placeId,
       date: body.date,
       amount: body.amount,
+      currency: body.currency,
       isPaid: body.isPaid
     };
 

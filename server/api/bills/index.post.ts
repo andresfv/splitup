@@ -11,14 +11,15 @@ export default defineEventHandler(async (event) => {
     const db = await getDb();
 
     const result = await db.run(
-      'INSERT INTO bill (place, amount, is_paid, date) VALUES (?, ?, ?, ?)',
-      [body.placeId, body.amount, body.isPaid ? 1 : 0, body.date]
+      'INSERT INTO bill (place, amount, currency, is_paid, date) VALUES (?, ?, ?, ?, ?)',
+      [body.placeId, body.amount, body.currency, body.isPaid ? 1 : 0, body.date]
     )
 
     return {
       id: result.lastID,
       place: body.placeId,
       amount: body.amount,
+      currency: body.currency,
       isPaid: body.isPaid,
       date: body.date
     }
