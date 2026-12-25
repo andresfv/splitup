@@ -24,12 +24,18 @@ declare global {
     }
 
     /**
+     * Moneda de una factura: colones (CRC) o dólares (USD).
+     */
+    type Currency = 'CRC' | 'USD';
+
+    /**
      * Representa una compra realizada en un lugar específico durante una semana determinada.
      */
     interface Bill {
         id: number;
         placeId: number;
         amount: number;
+        currency: Currency;
         date: Date;
     }
 
@@ -54,6 +60,7 @@ declare global {
         placeName: string;
         date: Date;
         amount: number;
+        currency: Currency; // tomada de la factura
         isPaid: boolean;
         isSelected: boolean;
     }
@@ -74,6 +81,7 @@ declare global {
         totalAmount: number;
         paidAmount: number;
         pendingAmount: number;
+        currency: Currency;
     }
 
     /**
@@ -87,6 +95,12 @@ declare global {
         pending: number;
         count: number;
     }
+
+    /**
+     * Resumen por moneda. Solo contiene las monedas con ítems.
+     * No BD, solo para mostrar en la UI.
+     */
+    type BillSummaryByCurrencyDTO = Partial<Record<Currency, BillSummaryDTO>>;
 
     /**
      * Estado de pago por el cual se pueden filtrar las facturas.
