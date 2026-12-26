@@ -753,36 +753,73 @@ export const useSplitUpStore = defineStore('split-up', () => {
     }
 
     /**
-     * Calcula el monto total de las facturas filtradas de un miembro dentro de un rango de fechas.
-     * @param memberId El ID del miembro para el cual se desea calcular el monto.
+     * Calcula el resumen (total, pagado, pendiente y cantidad) de las facturas filtradas de un miembro
+     * dentro de un rango de fechas, separado por moneda.
+     * @param memberId El ID del miembro para el cual se desea calcular el resumen.
      * @param fromDate Fecha de inicio del rango.
      * @param toDate Fecha de fin del rango.
-     * @returns Monto total de las facturas del miembro dentro del rango de fechas.
+     * @returns Resumen por moneda. Solo contiene las monedas con ítems, en el orden de CURRENCY_CONFIG (CRC y luego USD).
      */
-    function getMemberBillSummary(memberId: number, fromDate: Date, toDate: Date): BillSummaryDTO {
+    function getMemberBillSummary(memberId: number, fromDate: Date, toDate: Date): BillSummaryByCurrencyDTO {
         const billItems = getFilteredMemberBillItems(memberId, fromDate, toDate);
-
-        let total = 0;
-        let paid = 0;
-        let pending = 0;
+        const summaryByCurrency: BillSummaryByCurrencyDTO = {};
 
         for (const item of billItems) {
+            const summary = summaryByCurrency[item.currency] ??= { total: 0, paid: 0, pending: 0, count: 0 };
 
-            total += item.amount;
+            summary.total += item.amount;
+            summary.count++;
 
             if (item.isPaid) {
-                paid += item.amount;
+                summary.paid += item.amount;
             } else {
-                pending += item.amount;
+                summary.pending += item.amount;
             }
         }
 
-        return {
-            total,
-            paid,
-            pending,
-            count: billItems.length
-        };
+        return sortAndRoundByCurrency(summaryByCurrency, (summary, decimals) => ({
+            total: roundNumber(summary.total, { decimals }),
+            paid: roundNumber(summary.paid, { decimals }),
+            pending: roundNumber(summary.pending, { decimals }),
+            count: summary.count
+        }));
+    }
+
+    /**
+     * Calcula el monto de los items seleccionados de un miembro, separado por moneda.
+     * Solo se totalizan los items seleccionados que se muestran con los filtros vigentes
+     * (p. ej. un item pagado con filtro "pendiente" ya no cuenta).
+     * @param memberId El ID del miembro.
+     * @param fromDate Fecha de inicio del rango.
+     * @param toDate Fecha de fin del rango.
+     * @returns Monto seleccionado por moneda. Solo contiene las monedas con items seleccionados, en el orden de CURRENCY_CONFIG.
+     */
+    function getMemberSelectedAmountByCurrency(memberId: number, fromDate: Date, toDate: Date): Partial<Record<Currency, number>> {
+        const selectedIds = new Set(billMembersSelectedIds.value);
+        const amountByCurrency: Partial<Record<Currency, number>> = {};
+
+        for (const item of getFilteredMemberBillItems(memberId, fromDate, toDate)) {
+            if (!selectedIds.has(item.id)) continue;
+            amountByCurrency[item.currency] = (amountByCurrency[item.currency] ?? 0) + item.amount;
+        }
+
+        return sortAndRoundByCurrency(amountByCurrency, (amount, decimals) => roundNumber(amount, { decimals }));
+    }
+
+    /**
+     * Ordena un objeto indexado por moneda según CURRENCY_CONFIG (CRC y luego USD) y aplica `round`
+     * a cada valor con los decimales de su moneda, para evitar errores de punto flotante en las sumas.
+     */
+    function sortAndRoundByCurrency<T>(byCurrency: Partial<Record<Currency, T>>, round: (value: T, decimals: number) => T): Partial<Record<Currency, T>> {
+        const sorted: Partial<Record<Currency, T>> = {};
+
+        for (const currency of Object.keys(CURRENCY_CONFIG) as Currency[]) {
+            const value = byCurrency[currency];
+            if (value === undefined) continue;
+            sorted[currency] = round(value, CURRENCY_CONFIG[currency].decimals);
+        }
+
+        return sorted;
     }
     
     /**
@@ -888,6 +925,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
         getMemberBillItemsBetweenDates,
         getFilteredMemberBillItems,
         getMemberBillSummary,
+        getMemberSelectedAmountByCurrency,
         applyBillMembersFilter,
         resetBillMembersFilter,
         splitBillAmountsEquallyBetweenMembers,
