@@ -14,7 +14,7 @@
 
         <CollapsibleContent
             class="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 px-4 pb-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 px-4 pb-4">
 
                 <!-- Estado de pago -->
                 <div class="flex flex-col gap-1">
@@ -27,6 +27,21 @@
                             <SelectItem value="all">Todos</SelectItem>
                             <SelectItem value="pending">Pendientes</SelectItem>
                             <SelectItem value="paid">Pagadas</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+
+                <!-- Moneda -->
+                <div class="flex flex-col gap-1">
+                    <label class="text-xs font-semibold text-muted-foreground">Moneda</label>
+                    <Select v-model="currencyValue">
+                        <SelectTrigger class="w-full cursor-pointer">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">Todas</SelectItem>
+                            <SelectItem value="CRC">₡ Colones (CRC)</SelectItem>
+                            <SelectItem value="USD">$ Dólares (USD)</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -156,6 +171,13 @@ const placeValue = computed<number | 'all'>({
     },
 });
 
+const currencyValue = computed<Currency | 'all'>({
+    get: () => draft.value.currency ?? 'all',
+    set: (value) => {
+        draft.value.currency = value === 'all' ? null : value;
+    },
+});
+
 const memberValue = computed<string>({
     get: () => draft.value.memberId === null ? 'all' : String(draft.value.memberId),
     set: (value) => {
@@ -177,9 +199,9 @@ const selectedPlaceName = computed(() => {
 
 //Cantidad de filtros aplicados distintos al valor por defecto
 const activeFiltersCount = computed(() => {
-    const { status, placeId, memberId, sortByPlace } = billsFilter.value;
+    const { status, currency, placeId, memberId, sortByPlace } = billsFilter.value;
 
-    return [status !== 'all', placeId !== null, memberId !== null, sortByPlace !== 'none']
+    return [status !== 'all', currency !== null, placeId !== null, memberId !== null, sortByPlace !== 'none']
         .filter(Boolean).length;
 });
 

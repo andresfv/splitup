@@ -120,10 +120,12 @@ declare global {
     /**
      * Filtros aplicados a la lista de facturas.
      * memberId: null = todos los participantes, 'none' = facturas sin participantes.
+     * currency: null = todas las monedas.
      * No BD, solo para la UI.
      */
     interface BillsFilterDTO {
         status: BillPaymentStatus;
+        currency: Currency | null;
         placeId: number | null;
         memberId: number | 'none' | null;
         sortByPlace: BillSortDirection;
@@ -137,10 +139,12 @@ declare global {
     /**
      * Filtros aplicados a la lista de facturas por participante.
      * memberId: null = todos los participantes.
+     * currency: null = todas las monedas.
      * No BD, solo para la UI.
      */
     interface BillMembersFilterDTO {
         status: BillPaymentStatus;
+        currency: Currency | null;
         placeId: number | null;
         memberId: number | null;
         sortBy: BillMemberSortOption;

@@ -11,6 +11,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
     // ***BILLS FILTER***
     const DEFAULT_BILLS_FILTER: BillsFilterDTO = {
         status: 'all',
+        currency: null,
         placeId: null,
         memberId: null,
         sortByPlace: 'none',
@@ -30,6 +31,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
     // ***BILL MEMBERS FILTER***
     const DEFAULT_BILL_MEMBERS_FILTER: BillMembersFilterDTO = {
         status: 'all',
+        currency: null,
         placeId: null,
         memberId: null,
         sortBy: 'none',
@@ -435,7 +437,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
      * @returns Lista de facturas filtradas y ordenadas.
      */
     const getFilteredBills = (fromDate: Date | null, toDate: Date | null) => {
-        const { status, placeId, memberId, sortByPlace } = billsFilter.value;
+        const { status, currency, placeId, memberId, sortByPlace } = billsFilter.value;
 
         //IDs de facturas que tienen al menos un participante y las del participante seleccionado
         const billIdsWithMembers = new Set(billMembers.value.map(bm => bm.billId));
@@ -446,6 +448,8 @@ export const useSplitUpStore = defineStore('split-up', () => {
         const filteredBills = getBillsBetweenDates(fromDate, toDate).filter(bill => {
             if (status === 'paid' && !isBillPaid(bill.id)) return false;
             if (status === 'pending' && isBillPaid(bill.id)) return false;
+
+            if (currency !== null && bill.currency !== currency) return false;
 
             if (placeId !== null && bill.placeId !== placeId) return false;
 
@@ -754,11 +758,13 @@ export const useSplitUpStore = defineStore('split-up', () => {
      * @returns Lista de items filtrados y ordenados.
      */
     function getFilteredMemberBillItems(memberId: number, fromDate: Date, toDate: Date): BillMemberDetailsDTO[] {
-        const { status, placeId, sortBy } = billMembersFilter.value;
+        const { status, currency, placeId, sortBy } = billMembersFilter.value;
 
         const billItems = getMemberBillItemsBetweenDates(memberId, fromDate, toDate).filter(item => {
             if (status === 'paid' && !item.isPaid) return false;
             if (status === 'pending' && item.isPaid) return false;
+
+            if (currency !== null && item.currency !== currency) return false;
 
             if (placeId !== null && item.placeId !== placeId) return false;
 
