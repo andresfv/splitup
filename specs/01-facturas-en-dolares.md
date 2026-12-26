@@ -92,7 +92,7 @@ Convenciones:
 2. **API.** Agregar `currency: z.enum(['CRC','USD'])` en `server/schemas/bill.schema.ts`. Leer y escribir `currency` en `server/api/bills/index.get.ts`, `index.post.ts` y `[id].put.ts`. Prueba manual: `GET /api/bills` devuelve `currency: 'CRC'` en las facturas existentes.
 3. **Tipos y configuración.** Agregar `Currency`, los campos `currency` y `BillSummaryByCurrencyDTO` en `app/types/index.d.ts`. Crear `app/utils/currencyConfig.ts` con `CURRENCY_CONFIG`.
 4. **Utilidades.**
-   - `myFormatCurrency(value, currency = 'CRC')` en `app/utils/formatCurrencyUtil.ts`. Para USD usa `currency: 'USD'` con locale `es-CR`.
+   - `myFormatCurrency(value, currency = 'CRC')` en `app/utils/formatCurrencyUtil.ts`. Para USD usa `currency: 'USD'` con locale `es-CR` y `currencyDisplay: 'narrowSymbol'`, para mostrar `$` en lugar de `USD`.
    - `splitAmount(amount, parts, decimals = 0)` en `app/utils/splitAmountUtil.ts`. Reparte en unidades mínimas (`10^decimals`) y asigna el residuo de a una unidad mínima a las primeras partes.
    - El valor por defecto conserva el comportamiento actual.
 5. **Store: facturas.** `addBill` y `updateBill` envían `currency`. `getBillStatus` usa la tolerancia de la moneda de la factura. `splitBillAmountsEquallyBetweenMembers` pasa los decimales de la moneda a `splitAmount`. Los DTO de detalle incluyen `currency`.
