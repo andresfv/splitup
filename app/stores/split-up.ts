@@ -1,8 +1,6 @@
 import { toast } from 'vue-sonner';
 
 //TODO: Mejorar validaciones del lado del servidor, de forma que devuelva errores más especificos con status 400
-//Diferencia máxima en colones (por redondeo) entre el monto de la factura y lo pagado para considerarla pagada
-const PAYMENT_TOLERANCE = 1;
 
 export const useSplitUpStore = defineStore('split-up', () => {
 
@@ -300,6 +298,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                     placeId: bill.placeId,
                     date: bill.date,
                     amount: bill.amount,
+                    currency: bill.currency,
                 }
             })
 
@@ -334,6 +333,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                     placeId: bill.placeId,
                     date: new Date (bill.date),
                     amount: bill.amount,
+                    currency: bill.currency,
                 }
             });
 
@@ -563,16 +563,20 @@ export const useSplitUpStore = defineStore('split-up', () => {
     };
 
     /**
-     * Obtiene el estado de pago de una factura. Una diferencia de hasta PAYMENT_TOLERANCE colones
-     * (por redondeo al repartir montos) se considera pagada.
+     * Obtiene el estado de pago de una factura. Una diferencia de hasta la tolerancia de su moneda
+     * (CURRENCY_CONFIG: ₡1 o $0.01, por redondeo al repartir montos) se considera pagada.
      * @param billId El ID de la factura.
      * @returns 'pending' si falta más de la tolerancia, 'overpaid' si sobra más de la tolerancia, si no 'paid'.
      */
     const getBillStatus = (billId: number): BillStatus => {
-        const { pending } = getBillSumary(billId);
+        const currency = bills.value.find(b => b.id === billId)?.currency ?? 'CRC';
+        const { decimals, tolerance } = CURRENCY_CONFIG[currency];
 
-        if (pending > PAYMENT_TOLERANCE) return 'pending';
-        if (pending < -PAYMENT_TOLERANCE) return 'overpaid';
+        //Se redondea a los decimales de la moneda para evitar errores de punto flotante (ej. 3.34 - 3.33 = 0.010000000000000231)
+        const pending = roundNumber(getBillSumary(billId).pending, { decimals });
+
+        if (pending > tolerance) return 'pending';
+        if (pending < -tolerance) return 'overpaid';
         return 'paid';
     }
 
@@ -706,6 +710,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 placeName: place.name,
                 date: new Date (bill.date),
                 amount: billMember.amount,
+                currency: bill.currency,
                 isPaid: billMember.isPaid,
                 isSelected: false
             });
@@ -806,8 +811,8 @@ export const useSplitUpStore = defineStore('split-up', () => {
 
             if (membersCount === 0) { continue; }
             
-            //Montos enteros cuya suma es exactamente el monto de la factura
-            const amountsPerMember = splitAmount(bill.amount, membersCount);
+            //Montos con los decimales de la moneda cuya suma es exactamente el monto de la factura
+            const amountsPerMember = splitAmount(bill.amount, membersCount, CURRENCY_CONFIG[bill.currency].decimals);
             billMemberByBill.forEach((billMember, i) => {
                 billMember.amount = amountsPerMember[i]!;
                 updateBillMember(billMember);
