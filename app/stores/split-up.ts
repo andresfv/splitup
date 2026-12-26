@@ -313,12 +313,27 @@ export const useSplitUpStore = defineStore('split-up', () => {
         };
     };
 
+    /**
+     * Actualiza una factura. Si cambia la moneda, se conservan los montos de la factura y de sus participantes,
+     * redondeados a los decimales de la moneda nueva (p. ej. al pasar de USD a CRC quedan en enteros).
+     * No se recalcula el reparto, para no perder ajustes manuales de montos.
+     * @param bill La factura con los valores nuevos.
+     */
     const updateBill = async (bill: Bill) => {
         try {
             // Validar que la factura existe
             if (!bill.id) {
                 toast.error('ID de la factura es requerido');
                 return;
+            }
+
+            const previousCurrency = bills.value.find(b => b.id === bill.id)?.currency;
+            const currencyChanged = previousCurrency !== undefined && previousCurrency !== bill.currency;
+            const { decimals } = CURRENCY_CONFIG[bill.currency];
+
+            // Al cambiar de moneda el monto se redondea antes de validarlo, por si queda en 0
+            if (currencyChanged) {
+                bill = { ...bill, amount: roundNumber(bill.amount, { decimals }) };
             }
 
             // Validar monto
@@ -343,6 +358,15 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 bills.value = bills.value.map(b =>
                     b.id === updatedBill.id ? updatedBill : b
                 );
+            }
+
+            // Al cambiar de moneda solo se actualizan los participantes cuyo monto cambia al redondear
+            if (currencyChanged) {
+                const roundedBillMembers = getBillMembersByBillId(bill.id)
+                    .filter(bm => roundNumber(bm.amount, { decimals }) !== bm.amount)
+                    .map(bm => ({ ...bm, amount: roundNumber(bm.amount, { decimals }) }));
+
+                await Promise.all(roundedBillMembers.map(bm => updateBillMember(bm)));
             }
 
             toast.success('Factura actualizada correctamente');
