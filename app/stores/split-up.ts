@@ -498,10 +498,13 @@ export const useSplitUpStore = defineStore('split-up', () => {
         const billAmount = bill.amount ?? 0;
         const pendingAmount = billAmount - paidAmount;
 
+        //Se redondea a los decimales de la moneda para evitar errores de punto flotante en USD (ej. mostrar -$0,00)
+        const { decimals } = CURRENCY_CONFIG[bill.currency];
+
         return {
             total: billAmount,
-            paid: paidAmount,
-            pending: pendingAmount,
+            paid: roundNumber(paidAmount, { decimals }),
+            pending: roundNumber(pendingAmount, { decimals }),
             count: billMembersByBill.length
         };
     }

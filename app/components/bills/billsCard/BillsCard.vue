@@ -36,20 +36,20 @@
 
                 <div class="grid grid-cols-2 text-base">
                     <span>Monto:</span>
-                    <div class="text-right min-w-0 wrap-break-words">{{ myFormatCurrency(billSumary.total) }}</div>
+                    <div class="text-right min-w-0 wrap-break-words">{{ myFormatCurrency(billSumary.total, localBill.currency) }}</div>
                 </div>
 
                 <div class="grid grid-cols-2 text-base">
                     <div>Monto Pagado:</div>
                     <div class="text-right min-w-0 wrap-break-words">
-                        {{ myFormatCurrency(billSumary.paid) }}
+                        {{ myFormatCurrency(billSumary.paid, localBill.currency) }}
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 font-bold text-base">
                     <div>Monto Pendiente:</div>
                     <div class="text-right">
-                        {{ myFormatCurrency(billSumary.pending) }}
+                        {{ myFormatCurrency(billSumary.pending, localBill.currency) }}
                     </div>
                 </div>
 
