@@ -4,7 +4,7 @@
 
 <script setup lang="ts">
 
-import { useCurrencyInput } from 'vue-currency-input'
+import { CurrencyDisplay, useCurrencyInput, type CurrencyInputOptions } from 'vue-currency-input'
 
 interface Props {
     modelValue: number | null
@@ -22,9 +22,13 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: number | null): void
 }>()
 
-const options = {
+// setOptions reemplaza todas las opciones por las por defecto de la librería,
+// así que se construyen completas tanto al iniciar como al cambiar las props
+const buildOptions = (): CurrencyInputOptions => ({
   locale: props.locale || 'es-CR',
   currency: props.currency || 'CRC',
+  // Símbolo corto (₡ o $): con es-CR, USD se mostraría como "USD"
+  currencyDisplay: CurrencyDisplay.narrowSymbol,
 
   precision: props.decimals ?? 2,
 
@@ -36,13 +40,13 @@ const options = {
   hideCurrencySymbolOnFocus: false,
   hideGroupingSeparatorOnFocus: true,
   hideNegligibleDecimalDigitsOnFocus: true,
-}
+})
 
 const { inputRef,
   numberValue,
   setValue,
-  setOptions 
-} = useCurrencyInput( options )
+  setOptions
+} = useCurrencyInput( buildOptions() )
 
 // sync externo → input
 watch(
@@ -62,15 +66,7 @@ watch(numberValue, (val) => {
 watch(
   () => [props.locale, props.currency, props.decimals, props.min, props.max],
   () => {
-    setOptions({
-      locale: props.locale || 'es-CR',
-      currency: props.currency || 'CRC',
-      precision: props.decimals ?? 2,
-      valueRange: {
-        min: props.min,
-        max: props.max,
-      },
-    })
+    setOptions(buildOptions())
   }
 )
 
