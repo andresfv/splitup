@@ -1,6 +1,6 @@
 # SPEC 01 — Facturas en dólares
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** —
 > **Fecha:** 2026-12-24
 > **Issue:** #25
@@ -108,25 +108,25 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] `PRAGMA table_info(bill)` muestra la columna `currency` en `data/splitup.db.bk` con valor por defecto `'CRC'`.
-- [ ] Insertar en `bill` un `currency` distinto de `'CRC'` o `'USD'` falla por la restricción `CHECK`.
-- [ ] Después de migrar, todas las facturas existentes tienen `currency = 'CRC'` y sus montos no cambian.
-- [ ] `POST /api/bills` sin `currency` o con un valor inválido responde error de validación.
-- [ ] Crear una factura sin tocar el toggle la guarda en CRC.
-- [ ] Con $ seleccionado, el `MoneyInput` acepta 2 decimales y muestra el símbolo `$`.
-- [ ] Una factura de $10.00 entre 3 participantes se reparte en $3.34, $3.33 y $3.33.
-- [ ] Una factura de ₡10 000 entre 3 participantes sigue repartiéndose en ₡3 334, ₡3 333 y ₡3 333.
-- [ ] Una factura USD con diferencia de $0.01 entre monto y pagado se muestra como pagada.
-- [ ] Una factura USD con diferencia de $0.02 se muestra como pendiente.
-- [ ] Una factura CRC con diferencia de ₡1 se muestra como pagada (sin cambios respecto a hoy).
-- [ ] `BillsCard` de una factura USD muestra total, pagado y pendiente con `$`.
-- [ ] La tarjeta de un miembro con ítems en ambas monedas muestra dos filas (₡ y $) en total, pagado y pendiente.
-- [ ] La tarjeta de un miembro con ítems de una sola moneda muestra una sola fila por concepto.
-- [ ] Seleccionar ítems ₡ y $ muestra el monto seleccionado separado por moneda.
-- [ ] Cambiar una factura de CRC a USD conserva los montos de la factura y de sus participantes.
-- [ ] Cambiar una factura de USD a CRC redondea a entero los montos de la factura y de sus participantes.
-- [ ] El PNG exportado de una tarjeta con ambas monedas muestra las filas ₡ y $.
-- [ ] `pnpm build` termina sin errores.
+- [x] `PRAGMA table_info(bill)` muestra la columna `currency` en `data/splitup.db.bk` con valor por defecto `'CRC'`.
+- [x] Insertar en `bill` un `currency` distinto de `'CRC'` o `'USD'` falla por la restricción `CHECK`.
+- [x] Después de migrar, todas las facturas existentes tienen `currency = 'CRC'` y sus montos no cambian.
+- [x] `POST /api/bills` sin `currency` o con un valor inválido responde error de validación.
+- [x] Crear una factura sin tocar el toggle la guarda en CRC.
+- [x] Con $ seleccionado, el `MoneyInput` acepta 2 decimales y muestra el símbolo `$`.
+- [x] Una factura de $10.00 entre 3 participantes se reparte en $3.34, $3.33 y $3.33.
+- [x] Una factura de ₡10 000 entre 3 participantes sigue repartiéndose en ₡3 334, ₡3 333 y ₡3 333.
+- [x] Una factura USD con diferencia de $0.01 entre monto y pagado se muestra como pagada.
+- [x] Una factura USD con diferencia de $0.02 se muestra como pendiente.
+- [x] Una factura CRC con diferencia de ₡1 se muestra como pagada (sin cambios respecto a hoy).
+- [x] `BillsCard` de una factura USD muestra total, pagado y pendiente con `$`.
+- [x] La tarjeta de un miembro con ítems en ambas monedas muestra dos filas (₡ y $) en total, pagado y pendiente.
+- [x] La tarjeta de un miembro con ítems de una sola moneda muestra una sola fila por concepto.
+- [x] Seleccionar ítems ₡ y $ muestra el monto seleccionado separado por moneda.
+- [x] Cambiar una factura de CRC a USD conserva los montos de la factura y de sus participantes.
+- [x] Cambiar una factura de USD a CRC redondea a entero los montos de la factura y de sus participantes.
+- [x] El PNG exportado de una tarjeta con ambas monedas muestra las filas ₡ y $.
+- [x] `pnpm build` termina sin errores.
 
 ## Decisiones
 
