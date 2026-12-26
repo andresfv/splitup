@@ -11,8 +11,9 @@
         </div>
 
         <div>
-            <span v-if="!editMode || !draft">{{ myFormatCurrency(props.billItem.amount) }}</span>
+            <span v-if="!editMode || !draft">{{ myFormatCurrency(props.billItem.amount, props.billItem.currency) }}</span>
             <MoneyInput v-else v-model="draft.amount"
+                        :currency="props.billItem.currency"
                         :placeholder="'Ingrese el monto de la factura'"
                          class="w-20 ml-1"/>
         </div>

@@ -8,7 +8,7 @@
                     <EditIcon />
                     Editar
                 </DropdownMenuItem>
-                <DropdownMenuItem class="cursor-pointer" :disabled="editMode || billSummary.pending <= 0"
+                <DropdownMenuItem class="cursor-pointer" :disabled="editMode || !hasPending"
                     @select="handleMarkAsPaid">
                     <CheckCheckIcon />
                     Marcar todo como pagado
@@ -32,11 +32,10 @@
 
             <div class="border-t border-dashed border-accent-foreground my-4"></div>
 
-            <BillMemberCardFooter :montoTotal="billSummary.total"
-                :montoPagado="billSummary.paid" :montoPendiente="billSummary.pending"
+            <BillMemberCardFooter :summaryByCurrency="billSummary"
                 :isExporting="isExporting"
                 :editMode="editMode"
-                :montoSeleccionados="billMembersSelectedAmount"
+                :selectedAmountByCurrency="billMembersSelectedAmount"
                 @save="saveEdit" @cancel="cancelEdit"/>
 
         </div>
@@ -110,7 +109,7 @@ async function saveEdit() {
         const draft = drafts.value[item.id];
         if (!draft) continue;
 
-        const roundedAmount = roundNumber(draft.amount, { decimals: 0 });
+        const roundedAmount = roundNumber(draft.amount, { decimals: CURRENCY_CONFIG[item.currency].decimals });
 
         if (roundedAmount !== item.amount || draft.isPaid !== item.isPaid) {
             changedItems.push({ ...item, amount: roundedAmount, isPaid: draft.isPaid });
@@ -122,20 +121,18 @@ async function saveEdit() {
     cancelEdit();
 }
 
-const billSummary = computed<BillSummaryDTO>(() => {
+const billSummary = computed<BillSummaryByCurrencyDTO>(() => {
     return splitUpStore.getMemberBillSummary(props.member.id, props.fromDate, props.toDate);
 });
 
-//Solo se totalizan los items seleccionados que se muestran en la tarjeta (p. ej. un item pagado con filtro "pendiente" ya no cuenta)
-const billMembersSelectedAmount = computed<number>(() => {
-    let billMembersSelectedAmount = 0;
-    const visibleIds = new Set(billsByMemberAndBetween.value.map(item => item.id));
-    const billMembersSelected = splitUpStore.billMembersSelected.filter(billItem => visibleIds.has(billItem.id));
+//"Marcar todo como pagado" se habilita si alguna moneda tiene pendiente mayor a 0
+const hasPending = computed<boolean>(() =>
+    Object.values(billSummary.value).some(summary => summary.pending > 0)
+);
 
-    for (const billItem of billMembersSelected) {
-            billMembersSelectedAmount += billItem.amount;
-    }
-    return billMembersSelectedAmount;
+//Solo se totalizan los items seleccionados que se muestran en la tarjeta (p. ej. un item pagado con filtro "pendiente" ya no cuenta)
+const billMembersSelectedAmount = computed<Partial<Record<Currency, number>>>(() => {
+    return splitUpStore.getMemberSelectedAmountByCurrency(props.member.id, props.fromDate, props.toDate);
 });
 
 </script>
