@@ -22,13 +22,26 @@ No hay linter ni suite de tests configurados.
 
 ## Arquitectura
 - **Server** (`server/api/<recurso>/`): rutas de archivo Nitro por recurso (`members`, `places`, `bills`, `bills-members`) con `index.get`, `index.post`, `[id].put`, `[id].delete`. Validación de body con `readValidatedBody` + esquemas zod en `server/schemas/`. Errores: `console.error` + `createError('<mensaje en español>')`.
-- **Estado** (`app/stores/split-up.ts`): un único store Pinia `useSplitUpStore` concentra todo el CRUD (llamadas `$fetch`), validaciones de cliente, toasts (`vue-sonner`) y lógica derivada (filtro por rango de fechas `fromDate`/`toDate`, resúmenes por miembro, `isBillPaid`). Las páginas llaman `initData()` dentro de `useAsyncData`; `initData` solo carga listas vacías.
+- **Estado** (`app/stores/split-up.ts`): un único store Pinia `useSplitUpStore` concentra todo el CRUD (llamadas con `apiFetch = useRequestFetch()`, que reenvía la cookie de sesión en SSR; no usar `$fetch` directo), validaciones de cliente, toasts (`vue-sonner`) y lógica derivada (filtro por rango de fechas `fromDate`/`toDate`, resúmenes por miembro, `isBillPaid`). Las páginas llaman `initData()` dentro de `useAsyncData`; `initData` solo carga listas vacías.
 - Reglas de negocio en el store, no en el servidor: p. ej. `deleteBill` borra primero sus `bill_member` uno por uno; el reparto de montos entre participantes se recalcula del lado del cliente.
 - Errores de fetch en el cliente: `handleFetchError` (`app/utils/handleFetchError.ts`) → toast si status < 500, si no `showError`.
-- **Tipos**: interfaces globales (`Member`, `Place`, `Bill`, `BillMember` y DTOs de UI `*DTO`) en `app/types/index.d.ts`, sin import.
+- **Tipos**: interfaces globales (`Member`, `Place`, `Bill`, `BillMember` y DTOs de UI `*DTO`) en `app/types/index.d.ts`, sin import. Tipos compartidos entre `app/` y `server/` en `shared/types/` (la carpeta `types/` de la raíz no entra en los tsconfig de Nuxt 4).
 - **UI**: shadcn-vue (estilo new-york, reka-ui) en `app/components/ui/` — generados, no editar a mano salvo necesidad. Componentes propios por dominio en `app/components/<dominio>/<componente>/Componente.vue`; envoltorios reutilizables en `app/components/common/` (prefijo `My*`). Tailwind v4 vía `@tailwindcss/vite`, CSS en `app/assets/css/tailwind.css`. Modo oscuro con `@nuxtjs/color-mode`.
 - Navegación del sidebar definida en `app/composables/useNavigation.ts`.
 - Utilidades auto-importadas en `app/utils/` (formato de moneda/fecha, normalización de fechas, export a PNG con `html-to-image`).
+
+## Autenticación
+- Módulo `nuxt-auth-utils` con OAuth de Google como único login. Sesión sellada en cookie (`nuxt-session`), 30 días (`runtimeConfig.session.maxAge`). Sin tabla de usuarios.
+- **Roles** `admin` y `viewer` (participante, solo lectura) según las listas `ADMIN_EMAILS` y `VIEWER_EMAILS` (correos separados por comas). `getRoleForEmail` (`server/utils/roles.ts`) normaliza con `trim` y minúsculas; si un correo está en ambas listas gana `admin`; si no está en ninguna devuelve `null`.
+- **Tipos** de sesión (`User { email, name }`, `UserSession { role }`, `Role` global) en `shared/types/auth.d.ts`.
+- **Variables de entorno** (ver `.env.example`): `DB_PATH`, `NUXT_OAUTH_GOOGLE_CLIENT_ID`, `NUXT_OAUTH_GOOGLE_CLIENT_SECRET`, `NUXT_APP_SECRET` (mín. 32 caracteres; `NUXT_SESSION_PASSWORD` está deprecada), `ADMIN_EMAILS`, `VIEWER_EMAILS`. Las listas van en `runtimeConfig` privado, nunca en `public`. Cambiar las listas requiere reiniciar o redesplegar.
+- **Rutas**:
+  - `GET /auth/google` (`server/routes/auth/google.get.ts`): inicia y recibe el OAuth. Rechaza correos no verificados o sin rol con `/login?error=no-autorizado` sin crear sesión; si falla el OAuth, `/login?error=oauth`. Si no, crea la sesión y redirige a `/bills`. Callback local registrado en Google Cloud: `http://localhost:3000/auth/google`.
+  - `/login` (`app/pages/login.vue`, layout `app/layouts/auth.vue` sin sidebar).
+  - `GET/DELETE /api/_auth/session`: provistas por el módulo.
+- **Middleware de servidor** (`server/middleware/auth.ts`): es la protección real. En `/api/*` (excepto `/api/_auth/`) exige sesión (401), recalcula el rol en cada request (sin rol: `clearUserSession` + 401; si cambió, actualiza la sesión) y responde 403 a métodos distintos de `GET` del rol `viewer`.
+- **Middleware de ruta** (`app/middleware/auth.global.ts`): sin sesión redirige a `/login`; con sesión, `/` y `/login` redirigen a `/bills`; el `viewer` en `/manage/*` va a `/bills`.
+- **UI**: `useRole()` (`app/composables/useRole.ts`) expone `isAdmin` para ocultar controles de escritura (crear, editar, borrar, marcar como pagado) y el grupo "Administrar" del sidebar. Solo es comodidad: todo control nuevo que escriba en la API debe ocultarse con `isAdmin`. El `viewer` conserva la selección de ítems y la exportación a PNG. El pie del sidebar muestra nombre, correo y "Cerrar sesión" (`clear()` + `/login`).
 
 ## Convenciones de git
 - Ramas: `<issue>-<descripcion-en-kebab>`; PRs contra `master`.
