@@ -4,6 +4,9 @@ import { toast } from 'vue-sonner';
 
 export const useSplitUpStore = defineStore('split-up', () => {
 
+    // En SSR reenvía la cookie de sesión de la request a la API; en el cliente equivale a $fetch.
+    const apiFetch = useRequestFetch();
+
     // ***BILLS FILTER DATES***
     const fromDate = ref<Date | null>(normalizeDate(getFirstDayOfCurrentMonth()));
     const toDate = ref<Date | null>(normalizeDate(getLastDayOfCurrentMonth()));
@@ -55,7 +58,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
     const members = ref<Member[]>([]);
 
     const getMembers = async () => {
-        members.value = await $fetch<Member[]>('/api/members');
+        members.value = await apiFetch<Member[]>('/api/members');
     };
 
     const addMember = async (member?: Member) => {
@@ -81,7 +84,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            const newMember: Member = await $fetch<Member>('/api/members', {
+            const newMember: Member = await apiFetch<Member>('/api/members', {
                 method: 'POST',
                 body: { name: memberName.trim(), active: member?.active ?? false }
             })
@@ -121,7 +124,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            await $fetch(`/api/members/${member.id}`, {
+            await apiFetch(`/api/members/${member.id}`, {
                 method: 'PUT',
                 body: {
                     name: member.name.trim(),
@@ -155,7 +158,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            await $fetch<string>(`/api/members/${member.id}`, {
+            await apiFetch<string>(`/api/members/${member.id}`, {
                 method: 'DELETE',
             });
 
@@ -172,7 +175,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
     const places = ref<Place[]>([]);
 
     const getPlaces = async () => {
-        places.value = await $fetch<Place[]>('/api/places');
+        places.value = await apiFetch<Place[]>('/api/places');
     };
 
     const addPlace = async (place?: Place) => {
@@ -199,7 +202,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            const newPlace: Place = await $fetch<Place>('/api/places', {
+            const newPlace: Place = await apiFetch<Place>('/api/places', {
                 method: 'POST',
                 body: { name: placeName.trim() }
             })
@@ -241,7 +244,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            const updatedPlace = await $fetch<Place>(`/api/places/${place.id}`, {
+            const updatedPlace = await apiFetch<Place>(`/api/places/${place.id}`, {
                 method: 'PUT',
                 body: {
                     name: place.name.trim(),
@@ -272,7 +275,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            await $fetch<string>(`/api/places/${place.id}`, {
+            await apiFetch<string>(`/api/places/${place.id}`, {
                 method: 'DELETE',
             });
 
@@ -287,14 +290,14 @@ export const useSplitUpStore = defineStore('split-up', () => {
     const bills = ref<Bill[]>([]);
 
     const getBills = async () => {
-        bills.value = await $fetch<Bill[]>('/api/bills');
+        bills.value = await apiFetch<Bill[]>('/api/bills');
 
     };
 
     const addBill = async (bill: Bill) => {
         try {
             if (!bill == null) return;
-            const newBill: Bill = await $fetch<Bill>('/api/bills', {
+            const newBill: Bill = await apiFetch<Bill>('/api/bills', {
                 method: 'POST',
                 body: {
                     placeId: bill.placeId,
@@ -344,7 +347,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            const updatedBill = await $fetch<Bill>(`/api/bills/${bill.id}`, {
+            const updatedBill = await apiFetch<Bill>(`/api/bills/${bill.id}`, {
                 method: 'PUT',
                 body: {
                     placeId: bill.placeId,
@@ -392,7 +395,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 await deleteBillMember(bm);
             }
 
-            await $fetch<string>(`/api/bills/${bill.id}`, {
+            await apiFetch<string>(`/api/bills/${bill.id}`, {
                 method: 'DELETE',
             });
 
@@ -524,7 +527,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
     );
 
     const getBillMembers = async () => {
-        billMembers.value = await $fetch<BillMember[]>('/api/bills-members');
+        billMembers.value = await apiFetch<BillMember[]>('/api/bills-members');
     };
 
     const getBillMembersByBillId = (billId: number) => {
@@ -534,7 +537,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
     const addBillMember = async (billMember: BillMember) => {
         try {
             if (!billMember == null) return;
-            const newBillMember: BillMember = await $fetch<BillMember>('/api/bills-members', {
+            const newBillMember: BillMember = await apiFetch<BillMember>('/api/bills-members', {
                 method: 'POST',
                 body: {
                     billId: billMember.billId,
@@ -556,7 +559,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
 
     const updateBillMember = async (billMember: BillMember): Promise<boolean> => {
         try {
-            const updatedBill = await $fetch<BillMember>(`/api/bills-members/${billMember.id}`, {
+            const updatedBill = await apiFetch<BillMember>(`/api/bills-members/${billMember.id}`, {
                 method: 'PUT',
                 body: {
                     billId: billMember.billId,
@@ -583,7 +586,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
 
     const deleteBillMember = async (billMember: BillMember) => {
         try {
-            await $fetch<string>(`/api/bills-members/${billMember.id}`, {
+            await apiFetch<string>(`/api/bills-members/${billMember.id}`, {
                 method: 'DELETE',
             });
 
