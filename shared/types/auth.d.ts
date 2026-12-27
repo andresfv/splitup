@@ -1,4 +1,6 @@
-type Role = 'admin' | 'viewer';
+declare global {
+    type Role = 'admin' | 'viewer';
+}
 
 declare module '#auth-utils' {
     interface User {
