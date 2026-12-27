@@ -3,12 +3,12 @@
 
         <div v-if="!isExporting" class="absolute top-3 right-3">
             <MyDropdownMenu>
-                <DropdownMenuItem class="cursor-pointer" :disabled="editMode || !billsByMemberAndBetween.length"
+                <DropdownMenuItem v-if="isAdmin" class="cursor-pointer" :disabled="editMode || !billsByMemberAndBetween.length"
                     @select="enableEditMode">
                     <EditIcon />
                     Editar
                 </DropdownMenuItem>
-                <DropdownMenuItem class="cursor-pointer" :disabled="editMode || !hasPending"
+                <DropdownMenuItem v-if="isAdmin" class="cursor-pointer" :disabled="editMode || !hasPending"
                     @select="handleMarkAsPaid">
                     <CheckCheckIcon />
                     Marcar todo como pagado
@@ -61,6 +61,7 @@ interface Props {
 const props = defineProps<Props>();
 
 const splitUpStore = useSplitUpStore();
+const { isAdmin } = useRole();
 
 const htmlContainerRef = ref<HTMLElement | null>(null);
 const isExporting = ref(false);
