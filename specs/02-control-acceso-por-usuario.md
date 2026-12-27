@@ -1,6 +1,6 @@
 # SPEC 02 — Control de acceso por usuario
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** —
 > **Fecha:** 2026-12-25
 > **Issue:** #17
@@ -120,30 +120,30 @@ VIEWER_EMAILS=                  # separados por comas
 
 ## Criterios de aceptación
 
-- [ ] Sin sesión, abrir `/bills`, `/billMembers`, `/manage/members` o `/` redirige a `/login`.
-- [ ] Sin sesión, `GET /api/bills` responde 401.
-- [ ] `GET /api/_auth/session` responde sin sesión y no devuelve 401.
-- [ ] `/login` no muestra el sidebar y muestra el botón "Ingresar con Google".
-- [ ] Un correo de `ADMIN_EMAILS` entra y llega a `/bills`.
-- [ ] Un correo de `ADMIN_EMAILS` puede crear, editar, borrar y marcar como pagado facturas, participantes y comercios.
-- [ ] Un correo en ambas listas entra como admin.
-- [ ] Un correo de `VIEWER_EMAILS` entra y ve las facturas y la tarjeta de cada participante.
-- [ ] Un correo de `VIEWER_EMAILS` no ve el grupo "Administrar" en el sidebar.
-- [ ] Un correo de `VIEWER_EMAILS` que abre `/manage/members` por URL termina en `/bills`.
-- [ ] Un correo de `VIEWER_EMAILS` no ve botones de crear, editar, borrar ni marcar como pagado en `/bills` y `/billMembers`.
-- [ ] Un correo de `VIEWER_EMAILS` puede seleccionar ítems y exportar a PNG la tarjeta de un participante.
-- [ ] Con sesión de `VIEWER_EMAILS`, un `POST`, `PUT` o `DELETE` a `/api/*` responde 403.
-- [ ] Un correo fuera de ambas listas vuelve a `/login` con un mensaje de acceso no autorizado y no recibe cookie de sesión.
-- [ ] Un correo en mayúsculas en `ADMIN_EMAILS` coincide con el mismo correo en minúsculas de Google.
-- [ ] Quitar un correo de las listas y reiniciar el servidor hace que su siguiente llamada a `/api/*` responda 401.
-- [ ] Al entrar a `/` con sesión se redirige a `/bills`.
-- [ ] La cookie de sesión vence a los 30 días.
-- [ ] El sidebar muestra nombre y correo del usuario, sin rol.
-- [ ] "Cerrar sesión" lleva a `/login` y después `/bills` vuelve a pedir login.
-- [ ] Recargar `/bills` con sesión muestra los datos (el SSR envía la cookie a la API).
-- [ ] `.env.example` existe y lista las seis variables sin valores reales.
-- [ ] `CLAUDE.md` describe la arquitectura de auth.
-- [ ] `pnpm build` termina sin errores.
+- [x] Sin sesión, abrir `/bills`, `/billMembers`, `/manage/members` o `/` redirige a `/login`.
+- [x] Sin sesión, `GET /api/bills` responde 401.
+- [x] `GET /api/_auth/session` responde sin sesión y no devuelve 401.
+- [x] `/login` no muestra el sidebar y muestra el botón "Ingresar con Google".
+- [x] Un correo de `ADMIN_EMAILS` entra y llega a `/bills`.
+- [x] Un correo de `ADMIN_EMAILS` puede crear, editar, borrar y marcar como pagado facturas, participantes y comercios.
+- [x] Un correo en ambas listas entra como admin.
+- [x] Un correo de `VIEWER_EMAILS` entra y ve las facturas y la tarjeta de cada participante.
+- [x] Un correo de `VIEWER_EMAILS` no ve el grupo "Administrar" en el sidebar.
+- [x] Un correo de `VIEWER_EMAILS` que abre `/manage/members` por URL termina en `/bills`.
+- [x] Un correo de `VIEWER_EMAILS` no ve botones de crear, editar, borrar ni marcar como pagado en `/bills` y `/billMembers`.
+- [x] Un correo de `VIEWER_EMAILS` puede seleccionar ítems y exportar a PNG la tarjeta de un participante.
+- [x] Con sesión de `VIEWER_EMAILS`, un `POST`, `PUT` o `DELETE` a `/api/*` responde 403.
+- [x] Un correo fuera de ambas listas vuelve a `/login` con un mensaje de acceso no autorizado y no recibe cookie de sesión.
+- [x] Un correo en mayúsculas en `ADMIN_EMAILS` coincide con el mismo correo en minúsculas de Google.
+- [x] Quitar un correo de las listas y reiniciar el servidor hace que su siguiente llamada a `/api/*` responda 401.
+- [x] Al entrar a `/` con sesión se redirige a `/bills`.
+- [x] La cookie de sesión vence a los 30 días.
+- [x] El sidebar muestra nombre y correo del usuario, sin rol.
+- [x] "Cerrar sesión" lleva a `/login` y después `/bills` vuelve a pedir login.
+- [x] Recargar `/bills` con sesión muestra los datos (el SSR envía la cookie a la API).
+- [x] `.env.example` existe y lista las seis variables sin valores reales.
+- [x] `CLAUDE.md` describe la arquitectura de auth.
+- [x] `pnpm build` termina sin errores.
 
 ## Decisiones
 
