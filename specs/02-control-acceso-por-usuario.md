@@ -43,7 +43,7 @@ La solución es mínima a propósito: sin registro, sin contraseñas y sin tabla
 
 Este spec no agrega tablas ni columnas. La base de datos no cambia.
 
-### Sesión (`types/auth.d.ts`)
+### Sesión (`shared/types/auth.d.ts`)
 
 ```ts
 type Role = 'admin' | 'viewer';
@@ -60,7 +60,7 @@ declare module '#auth-utils' {
 }
 ```
 
-El archivo va en la raíz (`types/auth.d.ts`) porque lo usan `app/` y `server/`.
+El archivo va en `shared/types/auth.d.ts` porque Nuxt 4 incluye `shared/**/*.d.ts` en los tsconfig de `app/` y `server/`.
 
 ### Configuración (`nuxt.config.ts`)
 
@@ -73,7 +73,7 @@ runtimeConfig: {
 }
 ```
 
-`nuxt-auth-utils` lee `NUXT_OAUTH_GOOGLE_CLIENT_ID`, `NUXT_OAUTH_GOOGLE_CLIENT_SECRET` y `NUXT_SESSION_PASSWORD` por convención.
+`nuxt-auth-utils` lee `NUXT_OAUTH_GOOGLE_CLIENT_ID`, `NUXT_OAUTH_GOOGLE_CLIENT_SECRET` y `NUXT_APP_SECRET` por convención (`NUXT_SESSION_PASSWORD` está deprecada desde `nuxt-auth-utils` 0.6).
 Las listas son privadas: no van en `runtimeConfig.public`.
 
 ### Variables de entorno (`.env.example`)
@@ -82,7 +82,7 @@ Las listas son privadas: no van en `runtimeConfig.public`.
 DB_PATH=
 NUXT_OAUTH_GOOGLE_CLIENT_ID=
 NUXT_OAUTH_GOOGLE_CLIENT_SECRET=
-NUXT_SESSION_PASSWORD=          # mínimo 32 caracteres
+NUXT_APP_SECRET=                # mínimo 32 caracteres
 ADMIN_EMAILS=                   # separados por comas
 VIEWER_EMAILS=                  # separados por comas
 ```
@@ -106,7 +106,7 @@ VIEWER_EMAILS=                  # separados por comas
 
 ## Plan de implementación
 
-1. **Módulo y configuración.** Instalar `nuxt-auth-utils` con `pnpm add`. Agregarlo a `modules`. Agregar `adminEmails`, `viewerEmails` y `session.maxAge` en `runtimeConfig`. Crear `types/auth.d.ts` y `.env.example`. Completar `.env` local. Prueba manual: `pnpm dev` arranca sin errores y la app funciona igual que hoy.
+1. **Módulo y configuración.** Instalar `nuxt-auth-utils` con `pnpm add`. Agregarlo a `modules`. Agregar `adminEmails`, `viewerEmails` y `session.maxAge` en `runtimeConfig`. Crear `shared/types/auth.d.ts` y `.env.example`. Completar `.env` local. Prueba manual: `pnpm dev` arranca sin errores y la app funciona igual que hoy.
 2. **Rol y OAuth.** Crear `server/utils/roles.ts` con `getRoleForEmail`. Crear `server/routes/auth/google.get.ts` con `defineOAuthGoogleEventHandler`. En `onSuccess`: si `email_verified` es falso o el rol es `null`, redirigir a `/login?error=no-autorizado` sin crear sesión. Si no, llamar a `setUserSession({ user: { email, name }, role })` y redirigir a `/bills`. En `onError`, redirigir a `/login?error=oauth`. Prueba manual: visitar `/auth/google` con un correo de `ADMIN_EMAILS` y ver la cookie de sesión.
 3. **Página de login.** Crear `app/layouts/auth.vue` (sin sidebar, con `Toaster` y `ThemeToggle`). Crear `app/pages/login.vue` con `definePageMeta({ layout: 'auth' })`, el botón "Ingresar con Google" que navega a `/auth/google` con `external: true`, y el mensaje según `?error`. Prueba manual: un correo fuera de las listas vuelve a `/login` con el mensaje de rechazo.
 4. **Middleware de ruta.** Crear `app/middleware/auth.global.ts` con `useUserSession()`. Sin sesión y fuera de `/login`: redirigir a `/login`. Con sesión en `/login` o en `/`: redirigir a `/bills`. Rol `viewer` en `/manage/*`: redirigir a `/bills`. Prueba manual: sin cookie, `/bills` redirige a `/login`.
@@ -177,7 +177,7 @@ VIEWER_EMAILS=                  # separados por comas
 | La URL de callback no coincide con la registrada en Google Cloud Console | Registrar `http://localhost:3000/auth/google` para local. La URL de Vercel se registra en #31. |
 | Algún control de escritura queda visible para el participante | La API responde 403 de todos modos. Revisar con `grep` los componentes que llaman a `add*`, `update*` y `delete*` del store. |
 | El rol en la sesión del cliente queda desactualizado tras cambiar las listas | El servidor recalcula el rol en cada request y actualiza la sesión. La UI se corrige en la siguiente carga. |
-| `NUXT_SESSION_PASSWORD` corta o filtrada | Mínimo 32 caracteres. `.env` está en `.gitignore`; `.env.example` no lleva valores. |
+| `NUXT_APP_SECRET` corto o filtrado | Mínimo 32 caracteres. `.env` está en `.gitignore`; `.env.example` no lleva valores. |
 
 ## Lo que **no** incluye este spec
 
