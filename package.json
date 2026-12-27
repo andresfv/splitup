@@ -11,6 +11,7 @@
     "reset": "rimraf node_modules .nuxt .output .nitro && pnpm install"
   },
   "dependencies": {
+    "@fontsource-variable/gabarito": "^6.0.0",
     "@internationalized/date": "^3.12.4",
     "@lucide/vue": "^1.96.0",
     "@nuxtjs/color-mode": "4.2.0",

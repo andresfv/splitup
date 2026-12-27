@@ -1,4 +1,6 @@
 export default defineOAuthGoogleEventHandler({
+    // Muestra siempre el selector de cuentas, aunque haya una sola sesión de Google activa
+    config: { authorizationParams: { prompt: 'select_account' } },
     async onSuccess(event, { user }) {
         const role = user.email ? getRoleForEmail(user.email) : null;
 
