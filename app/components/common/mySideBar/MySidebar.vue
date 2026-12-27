@@ -28,8 +28,25 @@
                 </SidebarMenuItem>
             </SidebarMenu>
 
-            <CollapsibleNavGroup :group="manageGroup" />
+            <CollapsibleNavGroup v-if="isAdmin" :group="manageGroup" />
         </SidebarContent>
+
+        <SidebarFooter>
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <div class="grid px-2 py-1 text-sm leading-tight">
+                        <span class="truncate font-semibold">{{ user?.name }}</span>
+                        <span class="truncate text-xs text-muted-foreground">{{ user?.email }}</span>
+                    </div>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                    <SidebarMenuButton @click="logout">
+                        <LogOut class="h-4 w-4" />
+                        <span>Cerrar sesión</span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        </SidebarFooter>
 
         <SidebarRail />
     </Sidebar>
@@ -40,6 +57,15 @@
 import { mainNavItems, manageGroup } from '~/composables/useNavigation';
 import AppLogo from '~/components/icons/AppLogo.vue';
 import CollapsibleNavGroup from '../collapsibleNavGroup/CollapsibleNavGroup.vue';
+import { LogOut } from '@lucide/vue';
 
 const route = useRoute();
+const { user, clear } = useUserSession();
+const { isAdmin } = useRole();
+
+/** Cierra la sesión y vuelve a la pantalla de login. */
+async function logout() {
+    await clear();
+    await navigateTo('/login');
+}
 </script>
