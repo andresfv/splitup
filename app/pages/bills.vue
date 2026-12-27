@@ -8,7 +8,7 @@
     <DateRangePicker v-model:fromDate="fromDate" v-model:toDate="toDate"
         labelFromDate="Desde:" labelToDate="Hasta:" />
 
-     <BillsDialog v-model:open="modalOpen" />
+     <BillsDialog v-if="isAdmin" v-model:open="modalOpen" />
 
     <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5 p-4">
         <template v-if="pending">
@@ -20,7 +20,7 @@
         </div>
     </div>
 
-    <MyFabButton @click="modalOpen = true" />
+    <MyFabButton v-if="isAdmin" @click="modalOpen = true" />
 
 </template>
 
@@ -34,6 +34,7 @@ import DateRangePicker from '~/components/common/dateRangePicker/dateRangePicker
 import { Skeleton } from '@/components/ui/skeleton';
 
 const modalOpen = ref(false);
+const { isAdmin } = useRole();
 
 const splitUpStore = useSplitUpStore();
 const { fromDate, toDate, billsFilter } = storeToRefs(splitUpStore);

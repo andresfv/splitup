@@ -1,12 +1,14 @@
 <template>
+    <template v-if="isAdmin">
     <BillsDialog v-model:open="modalOpen" :selectedBill="localBill" />
 
     <ConfirmDialog v-model:open="confirmOpen" title="Eliminar factura" description="La factura será eliminada definitivamente"
         @confirm="handleBillDelete(localBill)" />
+    </template>
 
    <div class="relative">
 
-        <div class="absolute top-3 right-3">
+        <div v-if="isAdmin" class="absolute top-3 right-3">
             <MyDropdownMenu>
                 <DropdownMenuItem class="cursor-pointer" @select="modalOpen = true">
                     <EditIcon />
@@ -89,6 +91,7 @@ interface Props {
 
 const modalOpen = ref(false);
 const confirmOpen = ref(false);
+const { isAdmin } = useRole();
 
 const splitUpStore = useSplitUpStore();
 
