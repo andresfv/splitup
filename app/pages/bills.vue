@@ -10,12 +10,12 @@
 
      <BillsDialog v-if="isAdmin" v-model:open="modalOpen" />
 
-    <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5 p-4">
+    <div class="grid grid-cols-1 gap-5 p-4">
         <template v-if="pending">
-            <Skeleton v-for="n in 3" :key="n" class="h-80 w-full" />
+            <Skeleton v-for="n in 3" :key="n" class="h-74 w-full rounded-xl sm:h-65" />
         </template>
         <BillsCard v-else-if="bills.length > 0" v-for="bill in bills" :key="bill.id" :bill="bill" />
-        <div v-else class="col-span-4 text-center text-muted-foreground">
+        <div v-else class="text-center text-muted-foreground">
             {{ hasActiveFilters ? 'No se encontraron facturas con los filtros aplicados.' : 'No se encontraron facturas.' }}
         </div>
     </div>
