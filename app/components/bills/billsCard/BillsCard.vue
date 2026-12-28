@@ -30,24 +30,15 @@
         </CardHeader>
 
         <CardContent>
-            <div class="grid grid-cols-2 text-base">
-                <span>Monto:</span>
-                <div class="text-right min-w-0 wrap-break-words">{{ myFormatCurrency(billSumary.total, localBill.currency) }}</div>
-            </div>
-
-            <div class="grid grid-cols-2 text-base">
-                <div>Monto Pagado:</div>
-                <div class="text-right min-w-0 wrap-break-words">
-                    {{ myFormatCurrency(billSumary.paid, localBill.currency) }}
+            <dl class="grid gap-2 sm:grid-cols-3 sm:gap-6">
+                <div v-for="item in amounts" :key="item.label"
+                    class="flex items-baseline justify-between gap-4 sm:flex-col sm:justify-start sm:gap-1">
+                    <dt class="text-sm text-muted-foreground">{{ item.label }}</dt>
+                    <dd class="text-base tabular-nums sm:text-xl" :class="{ 'font-semibold': item.highlighted }">
+                        {{ myFormatCurrency(item.amount, localBill.currency) }}
+                    </dd>
                 </div>
-            </div>
-
-            <div class="grid grid-cols-2 font-bold text-base">
-                <div>Monto Pendiente:</div>
-                <div class="text-right">
-                    {{ myFormatCurrency(billSumary.pending, localBill.currency) }}
-                </div>
-            </div>
+            </dl>
         </CardContent>
 
         <CardFooter class="border-t">
@@ -109,6 +100,19 @@ const localBill = ref({ ...props.bill });
 
 const billSumary = computed<BillSummaryDTO>(() => splitUpStore.getBillSumary(localBill.value.id));
 const billStatus = computed<BillStatus>(() => splitUpStore.getBillStatus(localBill.value.id));
+
+//Diferencia a mostrar: una factura pagada siempre queda en cero (tolerancia de redondeo) y una sobrepagada muestra el sobrante en positivo
+const balance = computed(() => {
+    if (billStatus.value === 'overpaid') return { label: 'Sobrante', amount: Math.abs(billSumary.value.pending) };
+    if (billStatus.value === 'paid') return { label: 'Pendiente', amount: 0 };
+    return { label: 'Pendiente', amount: billSumary.value.pending };
+});
+
+const amounts = computed(() => [
+    { label: 'Total', amount: billSumary.value.total, highlighted: false },
+    { label: 'Pagado', amount: billSumary.value.paid, highlighted: false },
+    { ...balance.value, highlighted: true },
+]);
 
 const handleBillDelete = async (bill: Bill) => {
     await splitUpStore.deleteBill(bill);
