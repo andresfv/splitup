@@ -7,7 +7,7 @@
     </template>
 
     <Card>
-        <CardHeader>
+        <CardHeader class="border-b">
             <div class="min-w-0 space-y-1.5">
                 <CardTitle class="text-lg leading-snug wrap-anywhere">{{ selectedPlace?.name || '-' }}</CardTitle>
                 <CardDescription>{{ myFormatDate(localBill.date) }}</CardDescription>

@@ -12,7 +12,7 @@
 
     <div class="grid grid-cols-1 gap-5 p-4">
         <template v-if="pending">
-            <Skeleton v-for="n in 3" :key="n" class="h-74 w-full rounded-xl sm:h-65" />
+            <Skeleton v-for="n in 3" :key="n" class="h-80 w-full rounded-xl sm:h-71" />
         </template>
         <BillsCard v-else-if="bills.length > 0" v-for="bill in bills" :key="bill.id" :bill="bill" />
         <div v-else class="text-center text-muted-foreground">
