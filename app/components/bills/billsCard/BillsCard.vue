@@ -64,9 +64,7 @@
                 </div>
 
                 <div class="mt-4 mb-4 text-center text-xl">
-                    <span v-if="billStatus === 'pending'" class="text-red-500">Pendiente</span>
-                    <span v-else-if="billStatus === 'paid'" class="text-green-500">Pagada</span>
-                    <span v-else class="text-yellow-500">Sobrepagada</span>
+                    <BillStatusLight :status="billStatus" />
                 </div>
             </div>
         </div>
@@ -79,6 +77,7 @@ import { useSplitUpStore } from '../../../stores/split-up';
 import ConfirmDialog from '~/components/common/confirmDialog/ConfirmDialog.vue';
 import { TrashIcon, EditIcon } from '@lucide/vue';
 import BillsDialog from '~/components/bills/billsDialog/BillsDialog.vue';
+import BillStatusLight from '~/components/bills/billStatusLight/BillStatusLight.vue';
 import MyTagsInput from '~/components/common/myTagsInput/MyTagsInput.vue';
 import MyDropdownMenu from '~/components/common/myDropdownMenu/MyDropdownMenu.vue';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
