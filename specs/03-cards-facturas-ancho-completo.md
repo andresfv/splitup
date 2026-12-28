@@ -1,6 +1,6 @@
 # SPEC 03 — Cards de facturas a ancho completo
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-12-26
 > **Issue:** #34
@@ -68,27 +68,27 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] A 375 px y a 1440 px hay una sola card por fila, que ocupa el ancho disponible con márgenes a ambos lados.
-- [ ] El skeleton de carga muestra una sola columna del mismo ancho que las cards.
-- [ ] El encabezado muestra comercio y fecha a la izquierda, y el estado a la derecha.
-- [ ] Una factura pendiente muestra la luz roja y el texto "Pendiente".
-- [ ] Una factura pagada muestra la luz verde y el texto "Pagada".
-- [ ] Una factura sobrepagada muestra la luz amarilla y el texto "Sobrepagada".
-- [ ] La luz no tiene animación.
-- [ ] Desde 640 px, total, pagado y pendiente se ven en tres columnas.
-- [ ] Por debajo de 640 px, total, pagado y pendiente se ven en filas apiladas.
-- [ ] Una factura sobrepagada muestra "Sobrante" con monto positivo y no muestra "Pendiente" en el cuerpo.
-- [ ] Una factura CRC pagada con diferencia de ₡1 muestra "Pendiente" en cero.
-- [ ] Los montos de una factura USD se muestran con `$` y los de una CRC con `₡`.
-- [ ] El pie muestra una etiqueta por participante.
-- [ ] Una factura sin participantes muestra el mensaje en el pie.
-- [ ] A 375 px no hay scroll horizontal con un nombre de comercio de 40 caracteres y un monto de ₡1 250 000.
-- [ ] A 375 px ese nombre y ese monto se ven completos, sin cortes.
-- [ ] Un admin puede editar y eliminar una factura desde el menú del encabezado.
-- [ ] El rol `viewer` no ve el menú de acciones.
-- [ ] En modo claro y en modo oscuro se distinguen el borde de la card, los textos y el color de la luz.
-- [ ] Los filtros y el rango de fechas devuelven las mismas facturas que antes del cambio.
-- [ ] `pnpm build` termina sin errores.
+- [x] A 375 px y a 1440 px hay una sola card por fila, que ocupa el ancho disponible con márgenes a ambos lados.
+- [x] El skeleton de carga muestra una sola columna del mismo ancho que las cards.
+- [x] El encabezado muestra comercio y fecha a la izquierda, y el estado a la derecha.
+- [x] Una factura pendiente muestra la luz roja y el texto "Pendiente".
+- [x] Una factura pagada muestra la luz verde y el texto "Pagada".
+- [x] Una factura sobrepagada muestra la luz amarilla y el texto "Sobrepagada".
+- [x] La luz no tiene animación.
+- [x] Desde 640 px, total, pagado y pendiente se ven en tres columnas.
+- [x] Por debajo de 640 px, total, pagado y pendiente se ven en filas apiladas.
+- [x] Una factura sobrepagada muestra "Sobrante" con monto positivo y no muestra "Pendiente" en el cuerpo.
+- [x] Una factura CRC pagada con diferencia de ₡1 muestra "Pendiente" en cero.
+- [x] Los montos de una factura USD se muestran con `$` y los de una CRC con `₡`.
+- [x] El pie muestra una etiqueta por participante.
+- [x] Una factura sin participantes muestra el mensaje en el pie.
+- [x] A 375 px no hay scroll horizontal con un nombre de comercio de 40 caracteres y un monto de ₡1 250 000.
+- [x] A 375 px ese nombre y ese monto se ven completos, sin cortes.
+- [x] Un admin puede editar y eliminar una factura desde el menú del encabezado.
+- [x] El rol `viewer` no ve el menú de acciones.
+- [x] En modo claro y en modo oscuro se distinguen el borde de la card, los textos y el color de la luz.
+- [x] Los filtros y el rango de fechas devuelven las mismas facturas que antes del cambio.
+- [x] `pnpm build` termina sin errores.
 
 ## Decisiones
 
