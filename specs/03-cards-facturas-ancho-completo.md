@@ -1,6 +1,6 @@
 # SPEC 03 — Cards de facturas a ancho completo
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-12-26
 > **Issue:** #34
