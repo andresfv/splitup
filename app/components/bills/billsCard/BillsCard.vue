@@ -6,70 +6,55 @@
         @confirm="handleBillDelete(localBill)" />
     </template>
 
-   <div class="relative">
+    <Card>
+        <CardHeader>
+            <div class="min-w-0 space-y-1.5">
+                <CardTitle class="text-lg leading-snug wrap-anywhere">{{ selectedPlace?.name || '-' }}</CardTitle>
+                <CardDescription>{{ myFormatDate(localBill.date) }}</CardDescription>
+            </div>
 
-        <div v-if="isAdmin" class="absolute top-3 right-3">
-            <MyDropdownMenu>
-                <DropdownMenuItem class="cursor-pointer" @select="modalOpen = true">
-                    <EditIcon />
-                    Editar
-                </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" class="cursor-pointer" @select="confirmOpen = true">
-                    <TrashIcon />
-                    Eliminar
-                </DropdownMenuItem>
-            </MyDropdownMenu>
-        </div>
+            <CardAction class="flex items-center gap-2">
+                <BillStatusLight :status="billStatus" />
 
-        <div class="w-full bg-secondary shadow-xl rounded-md p-6 text-sm pr-12 pb-4 md:pb-3">
-            <div>
-                <div class="text-center min-w-0 wrap-break-words">
-                    <div class="text-base font-bold tracking-widest">
-                        <span>{{ selectedPlace?.name || '-' }}</span>
-                    </div>
-                </div>
+                <MyDropdownMenu v-if="isAdmin">
+                    <DropdownMenuItem class="cursor-pointer" @select="modalOpen = true">
+                        <EditIcon />
+                        Editar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" class="cursor-pointer" @select="confirmOpen = true">
+                        <TrashIcon />
+                        Eliminar
+                    </DropdownMenuItem>
+                </MyDropdownMenu>
+            </CardAction>
+        </CardHeader>
 
-                <div class="border-t border-dashed border-accent-foreground my-4" />
+        <CardContent>
+            <div class="grid grid-cols-2 text-base">
+                <span>Monto:</span>
+                <div class="text-right min-w-0 wrap-break-words">{{ myFormatCurrency(billSumary.total, localBill.currency) }}</div>
+            </div>
 
-                <div class="grid grid-cols-2 text-base">
-                    <span>Fecha:</span>
-                    <div class="text-right min-w-0 wrap-break-words">{{ myFormatDate(localBill.date) }}</div>
-                </div>
-
-                <div class="grid grid-cols-2 text-base">
-                    <span>Monto:</span>
-                    <div class="text-right min-w-0 wrap-break-words">{{ myFormatCurrency(billSumary.total, localBill.currency) }}</div>
-                </div>
-
-                <div class="grid grid-cols-2 text-base">
-                    <div>Monto Pagado:</div>
-                    <div class="text-right min-w-0 wrap-break-words">
-                        {{ myFormatCurrency(billSumary.paid, localBill.currency) }}
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 font-bold text-base">
-                    <div>Monto Pendiente:</div>
-                    <div class="text-right">
-                        {{ myFormatCurrency(billSumary.pending, localBill.currency) }}
-                    </div>
-                </div>
-
-                <div class="border-t border-dashed border-accent-foreground my-4" />
-
-                <div class="text-base text-center">
-                    <div v-if="selectedMemberNames.length">Personas asignadas a la factura</div>
-                    <div v-else>No hay personas asignadas a la factura...</div>
-                    <MyTagsInput :modelValue="selectedMemberNames" :disabled="true" v-if="selectedMemberNames.length" />
-                </div>
-
-                <div class="mt-4 mb-4 text-center text-xl">
-                    <BillStatusLight :status="billStatus" />
+            <div class="grid grid-cols-2 text-base">
+                <div>Monto Pagado:</div>
+                <div class="text-right min-w-0 wrap-break-words">
+                    {{ myFormatCurrency(billSumary.paid, localBill.currency) }}
                 </div>
             </div>
-        </div>
 
-    </div>
+            <div class="grid grid-cols-2 font-bold text-base">
+                <div>Monto Pendiente:</div>
+                <div class="text-right">
+                    {{ myFormatCurrency(billSumary.pending, localBill.currency) }}
+                </div>
+            </div>
+        </CardContent>
+
+        <CardFooter class="border-t">
+            <MyTagsInput v-if="selectedMemberNames.length" :modelValue="selectedMemberNames" :disabled="true" />
+            <div v-else>No hay personas asignadas a la factura...</div>
+        </CardFooter>
+    </Card>
 </template>
 
 <script setup lang="ts">
@@ -81,6 +66,7 @@ import BillStatusLight from '~/components/bills/billStatusLight/BillStatusLight.
 import MyTagsInput from '~/components/common/myTagsInput/MyTagsInput.vue';
 import MyDropdownMenu from '~/components/common/myDropdownMenu/MyDropdownMenu.vue';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 
 const props = defineProps<Props>();
 
