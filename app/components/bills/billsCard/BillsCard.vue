@@ -42,8 +42,13 @@
         </CardContent>
 
         <CardFooter class="border-t">
-            <MyTagsInput v-if="selectedMemberNames.length" :modelValue="selectedMemberNames" :disabled="true" />
-            <div v-else>No hay personas asignadas a la factura...</div>
+            <ul v-if="selectedMemberNames.length" class="flex min-w-0 flex-wrap gap-2" aria-label="Participantes">
+                <li v-for="(name, index) in selectedMemberNames" :key="index"
+                    class="min-w-0 rounded-md bg-secondary px-2.5 py-1 text-sm text-secondary-foreground wrap-anywhere">
+                    {{ name }}
+                </li>
+            </ul>
+            <p v-else class="text-sm text-muted-foreground">No hay personas asignadas a la factura...</p>
         </CardFooter>
     </Card>
 </template>
@@ -54,7 +59,6 @@ import ConfirmDialog from '~/components/common/confirmDialog/ConfirmDialog.vue';
 import { TrashIcon, EditIcon } from '@lucide/vue';
 import BillsDialog from '~/components/bills/billsDialog/BillsDialog.vue';
 import BillStatusLight from '~/components/bills/billStatusLight/BillStatusLight.vue';
-import MyTagsInput from '~/components/common/myTagsInput/MyTagsInput.vue';
 import MyDropdownMenu from '~/components/common/myDropdownMenu/MyDropdownMenu.vue';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
