@@ -160,6 +160,7 @@ El piloto usa la carpeta `.output` de este repositorio, y un build nuevo ahí de
 - **No:** adaptador en `db.ts` que imite a `sqlite`. El issue #31 lo sugería, pero también pedía ajustar las rutas.
 - **No:** ejecutar `PRAGMA foreign_keys = ON` en `getDb()`, como pedía el issue. Cada `execute()` remoto abre su propio stream, así que el PRAGMA no persiste. En una prueba local con `@libsql/client` 0.18.0, tampoco tuvo efecto dentro de `batch()` ni de `transaction()`.
 - **Sí:** activar las claves foráneas en la plataforma de Turso y comprobarlas con una prueba. La documentación indica que están desactivadas por defecto. Los triggers son la alternativa si no hay otra solución. En modo archivo, la misma prueba local mostró que están activas.
+- **Resultado del paso 5 (2026-12-28):** las claves foráneas ya están activas en `splitup-ensayo` para cada conexión nueva, y todas las violaciones probadas responden 409. No se agregan triggers. `PRAGMA foreign_keys` solo afecta a su propia conexión: ejecutar `OFF` no cambió las conexiones siguientes, así que ejecutar `ON` en la consola de Turso tampoco es lo que las activa. En el paso 9 hay que comprobar que `PRAGMA foreign_keys` devuelve `1` en `splitup` antes de usarla.
 - **No:** validar la integridad con consultas previas en las rutas. Agrega viajes de red y deja una ventana entre la consulta y la escritura.
 - **Sí:** script de Node para importar. La CLI de Turso requiere WSL en Windows.
 - **No:** subir el archivo con la Platform API. Requiere un token con permisos sobre toda la cuenta.

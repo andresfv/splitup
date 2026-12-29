@@ -17,6 +17,7 @@ No hay linter ni suite de tests configurados.
 ## Base de datos
 - SQLite vía `sqlite` + `sqlite3`. Conexión singleton en `server/utils/db.ts` (`getDb()`), activa `PRAGMA foreign_keys = ON`.
 - Ruta definida por `DB_PATH` en `.env` → `runtimeConfig.dbPath`.
+- Claves foráneas en Turso: vienen activas en cada conexión y no hay que configurarlas. `PRAGMA foreign_keys = ON/OFF` solo afecta a su propia conexión. En una base nueva, comprobar que `PRAGMA foreign_keys` devuelve `1`.
 - `*.db` está en `.gitignore`; `data/splitup.db.bk` sí se versiona y es la referencia del esquema (no hay migraciones ni archivo SQL).
 - Tablas: `member`, `place`, `bill` (`place`, `amount`, `is_paid`, `date`), `bill_member` (`bill`, `member`, `amount`, `is_paid`). Columnas en snake_case; la API las mapea a camelCase (`placeId`, `billId`, `memberId`, `isPaid`) y convierte booleanos 0/1.
 
