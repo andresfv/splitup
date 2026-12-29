@@ -6,8 +6,8 @@ import { getDb } from '../../utils/db';
 export default defineEventHandler(async () => {
     try {
         
-    const db = await getDb();
-    const bills = await db.all(
+    const db = getDb();
+    const { rows: bills } = await db.execute(
         'SELECT b.id, b.amount, b.currency, b.is_paid, b.date, b.place as placeId FROM bill b');
     
     return bills.map(bill => ({
@@ -16,7 +16,7 @@ export default defineEventHandler(async () => {
         amount: bill.amount,
         currency: bill.currency,
         isPaid: Boolean(bill.is_paid),
-        date: new Date(bill.date)
+        date: new Date(bill.date as number)
     }));
 
     } catch (error) {

@@ -10,14 +10,14 @@ export default defineEventHandler(async (event) => {
   const body = await validateBody(event, billSchema);
 
   try {
-    const db = await getDb();
+    const db = getDb();
 
-    const result = await db.run(
-      'UPDATE bill SET place = ?, amount = ?, currency = ?, is_paid = ?, date = ? WHERE id = ?',
-      body.placeId, body.amount, body.currency, body.isPaid ? 1 : 0, body.date, id
-    );
+    const result = await db.execute({
+      sql: 'UPDATE bill SET place = ?, amount = ?, currency = ?, is_paid = ?, date = ? WHERE id = ?',
+      args: [body.placeId, body.amount, body.currency, body.isPaid ? 1 : 0, body.date, id]
+    });
 
-    assertFound(result.changes, 'La factura no existe');
+    assertFound(result.rowsAffected, 'La factura no existe');
 
     return {
       id: id,

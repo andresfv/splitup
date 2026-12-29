@@ -8,15 +8,15 @@ export default defineEventHandler(async (event) => {
   const body = await validateBody(event, billSchema);
 
   try {
-    const db = await getDb();
+    const db = getDb();
 
-    const result = await db.run(
-      'INSERT INTO bill (place, amount, currency, is_paid, date) VALUES (?, ?, ?, ?, ?)',
-      [body.placeId, body.amount, body.currency, body.isPaid ? 1 : 0, body.date]
-    )
+    const result = await db.execute({
+      sql: 'INSERT INTO bill (place, amount, currency, is_paid, date) VALUES (?, ?, ?, ?, ?)',
+      args: [body.placeId, body.amount, body.currency, body.isPaid ? 1 : 0, body.date]
+    })
 
     return {
-      id: result.lastID,
+      id: Number(result.lastInsertRowid),
       place: body.placeId,
       amount: body.amount,
       currency: body.currency,

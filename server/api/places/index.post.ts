@@ -8,14 +8,14 @@ export default defineEventHandler(async (event) => {
   const body = await validateBody(event, placeSchema);
 
   try {
-    const db = await getDb();
+    const db = getDb();
 
-    const result = await db.run(
-      'INSERT INTO place (name) VALUES (?)',
-      body.name
-    );
+    const result = await db.execute({
+      sql: 'INSERT INTO place (name) VALUES (?)',
+      args: [body.name]
+    });
 
-    return { id: result.lastID,
+    return { id: Number(result.lastInsertRowid),
       name: body.name
      }
 

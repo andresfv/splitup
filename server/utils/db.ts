@@ -1,23 +1,21 @@
-import sqlite3 from 'sqlite3';
-import { open, Database } from 'sqlite'
-import path from 'path';
+import { createClient, type Client } from '@libsql/client';
 
-let db: Database | null = null;
+let db: Client | null = null;
 
-export async function getDb() {
-    const config = useRuntimeConfig();
-    
-
+/** Devuelve el cliente único de la base de datos (archivo local o Turso). */
+export function getDb(): Client {
     if (!db) {
-        db = await open({
-            filename: path.resolve(config.dbPath),
-            driver: sqlite3.Database
-        });
+        const { tursoDatabaseUrl, tursoAuthToken } = useRuntimeConfig();
 
-        await db.run('PRAGMA foreign_keys = ON');
+        if (!tursoDatabaseUrl) {
+            throw new Error('Falta la variable de entorno TURSO_DATABASE_URL');
+        }
+
+        db = createClient({
+            url: tursoDatabaseUrl,
+            authToken: tursoAuthToken || undefined
+        });
     }
 
     return db;
 }
-
-

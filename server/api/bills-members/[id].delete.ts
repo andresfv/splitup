@@ -7,11 +7,11 @@ export default defineEventHandler(async (event) => {
   const id = getIdParam(event);
 
   try {
-    const db = await getDb();
+    const db = getDb();
 
-    const result = await db.run('DELETE FROM bill_member WHERE id = ?', [id])
+    const result = await db.execute({ sql: 'DELETE FROM bill_member WHERE id = ?', args: [id] })
 
-    assertFound(result.changes, 'La factura por participante no existe');
+    assertFound(result.rowsAffected, 'La factura por participante no existe');
 
     return { success: true };
 

@@ -9,14 +9,14 @@ export default defineEventHandler(async (event) => {
   const body = await validateBody(event, placeSchema);
 
   try {
-    const db = await getDb();
+    const db = getDb();
 
-    const result = await db.run(
-      'UPDATE place SET name = ? WHERE id = ?',
-      body.name, id
-    );
+    const result = await db.execute({
+      sql: 'UPDATE place SET name = ? WHERE id = ?',
+      args: [body.name, id]
+    });
 
-    assertFound(result.changes, 'El comercio no existe');
+    assertFound(result.rowsAffected, 'El comercio no existe');
 
     return {
       id: id,

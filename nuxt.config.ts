@@ -18,7 +18,8 @@ export default defineNuxtConfig({
     componentDir: '~/components/ui',
   },
   runtimeConfig: {
-    dbPath: process.env.DB_PATH,
+    tursoDatabaseUrl: process.env.TURSO_DATABASE_URL,
+    tursoAuthToken: process.env.TURSO_AUTH_TOKEN,
     adminEmails: process.env.ADMIN_EMAILS,   // "a@x.com,b@y.com"
     viewerEmails: process.env.VIEWER_EMAILS,
     session: { maxAge: 60 * 60 * 24 * 30 },  // 30 días

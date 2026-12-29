@@ -74,7 +74,7 @@ export function handleDbError(error: unknown, fallbackMessage: string, messages:
 
   const { code, message = '' } = error as { code?: string; message?: string };
 
-  if (code === 'SQLITE_CONSTRAINT') {
+  if (code?.startsWith('SQLITE_CONSTRAINT')) {
     const constraintMessage = message.includes('FOREIGN KEY')
       ? messages.foreignKey
       : message.includes('UNIQUE') ? messages.unique : undefined;
