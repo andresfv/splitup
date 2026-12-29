@@ -1,6 +1,6 @@
 # SPEC 04 — Base de datos en Turso y despliegue en Vercel
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-12-28
 > **Issue:** #31
@@ -126,31 +126,31 @@ El piloto usa la carpeta `.output` de este repositorio, y un build nuevo ahí de
 
 ## Criterios de aceptación
 
-- [ ] `package.json` no contiene `sqlite` ni `sqlite3`.
-- [ ] No quedan referencias a `DB_PATH` ni a `dbPath` en el código, `.env.example`, `README.md` ni `CLAUDE.md`.
-- [ ] `pnpm dev` funciona con `TURSO_DATABASE_URL=file:./data/splitup.db` y sin token.
-- [ ] Sin `TURSO_DATABASE_URL`, el log del servidor indica qué variable falta.
-- [ ] Crear un participante, un comercio, una factura y un reparto devuelve un `id` numérico en cada caso.
-- [ ] Editar o borrar un `id` inexistente responde 404.
-- [ ] Crear un comercio con nombre repetido responde 409, en local y en Turso.
-- [ ] Borrar un comercio con facturas responde 409, en local y en Turso.
-- [ ] Borrar un participante con facturas responde 409, en local y en Turso.
-- [ ] Crear una factura con un comercio inexistente responde 409, en local y en Turso.
-- [ ] El script de copia se detiene si el destino ya tiene tablas.
-- [ ] El script de copia se detiene si el origen es el archivo original del piloto.
-- [ ] El script reporta coincidencia de filas, sumas y contenido entre la copia del piloto y `splitup`.
-- [ ] El hash del `splitup.db` del piloto es el mismo antes y después de la migración.
-- [ ] `SplitUp.bat` ya no existe y el `splitup.db` original se conserva.
-- [ ] El script genera un archivo SQLite local a partir de `splitup`, y la comparación coincide.
-- [ ] En Vercel, un correo de `ADMIN_EMAILS` inicia sesión y completa el CRUD de participantes, comercios, facturas y reparto.
-- [ ] En Vercel, un correo de `VIEWER_EMAILS` inicia sesión y no puede modificar datos.
-- [ ] En Vercel, `GET /api/bills` sin sesión responde 401.
-- [ ] Un push a una rama distinta de `master` no crea un despliegue en Vercel.
-- [ ] Las funciones de Vercel se ejecutan en `iad1`.
-- [ ] Las variables de Turso existen solo en el entorno Production de Vercel.
-- [ ] Ningún token ni secreto aparece en archivos versionados.
-- [ ] `CLAUDE.md` describe la conexión a Turso, las variables y el despliegue.
-- [ ] `pnpm build` termina sin errores.
+- [x] `package.json` no contiene `sqlite` ni `sqlite3`.
+- [x] No quedan referencias a `DB_PATH` ni a `dbPath` en el código, `.env.example`, `README.md` ni `CLAUDE.md`.
+- [x] `pnpm dev` funciona con `TURSO_DATABASE_URL=file:./data/splitup.db` y sin token.
+- [x] Sin `TURSO_DATABASE_URL`, el log del servidor indica qué variable falta.
+- [x] Crear un participante, un comercio, una factura y un reparto devuelve un `id` numérico en cada caso.
+- [x] Editar o borrar un `id` inexistente responde 404.
+- [x] Crear un comercio con nombre repetido responde 409, en local y en Turso.
+- [x] Borrar un comercio con facturas responde 409, en local y en Turso.
+- [x] Borrar un participante con facturas responde 409, en local y en Turso.
+- [x] Crear una factura con un comercio inexistente responde 409, en local y en Turso.
+- [x] El script de copia se detiene si el destino ya tiene tablas.
+- [x] El script de copia se detiene si el origen es el archivo original del piloto.
+- [x] El script reporta coincidencia de filas, sumas y contenido entre la copia del piloto y `splitup`.
+- [x] El hash del `splitup.db` del piloto es el mismo antes y después de la migración.
+- [x] `SplitUp.bat` ya no existe y el `splitup.db` original se conserva.
+- [x] El script genera un archivo SQLite local a partir de `splitup`, y la comparación coincide.
+- [x] En Vercel, un correo de `ADMIN_EMAILS` inicia sesión y completa el CRUD de participantes, comercios, facturas y reparto.
+- [x] En Vercel, un correo de `VIEWER_EMAILS` inicia sesión y no puede modificar datos.
+- [x] En Vercel, `GET /api/bills` sin sesión responde 401.
+- [x] Un push a una rama distinta de `master` no crea un despliegue en Vercel.
+- [x] Las funciones de Vercel se ejecutan en `iad1`.
+- [x] Las variables de Turso existen solo en el entorno Production de Vercel.
+- [x] Ningún token ni secreto aparece en archivos versionados.
+- [x] `CLAUDE.md` describe la conexión a Turso, las variables y el despliegue.
+- [x] `pnpm build` termina sin errores.
 
 ## Decisiones
 
