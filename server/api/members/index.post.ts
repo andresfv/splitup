@@ -10,13 +10,13 @@ export default defineEventHandler(async (event) => {
   try {
     const db = await getDb();
 
-    const result = await db.run(
-      'INSERT INTO member (name, active) VALUES (?, ?)',
-      [body.name, body.active ? 1 : 0]
-    )
+    const result = await db.execute({
+      sql: 'INSERT INTO member (name, active) VALUES (?, ?)',
+      args: [body.name, body.active ? 1 : 0]
+    })
 
     return {
-      id: result.lastID,
+      id: Number(result.lastInsertRowid),
       name: body.name,
       active: body.active
     }
