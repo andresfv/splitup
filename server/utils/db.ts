@@ -1,23 +1,27 @@
-import sqlite3 from 'sqlite3';
-import { open, Database } from 'sqlite'
-import path from 'path';
+import type { Client } from '@libsql/client';
 
-let db: Database | null = null;
+let db: Client | null = null;
 
-export async function getDb() {
-    const config = useRuntimeConfig();
-    
-
+/** Devuelve el cliente único de la base de datos (archivo local o Turso). */
+export async function getDb(): Promise<Client> {
     if (!db) {
-        db = await open({
-            filename: path.resolve(config.dbPath),
-            driver: sqlite3.Database
-        });
+        const { tursoDatabaseUrl, tursoAuthToken } = useRuntimeConfig();
 
-        await db.run('PRAGMA foreign_keys = ON');
+        if (!tursoDatabaseUrl) {
+            throw new Error('Falta la variable de entorno TURSO_DATABASE_URL');
+        }
+
+        // El cliente principal carga un binario nativo que Nitro no incluye en el build.
+        // Solo hace falta para archivos locales; Turso funciona con el cliente web.
+        const { createClient } = tursoDatabaseUrl.startsWith('file:')
+            ? await import('@libsql/client')
+            : await import('@libsql/client/web');
+
+        db ??= createClient({
+            url: tursoDatabaseUrl,
+            authToken: tursoAuthToken || undefined
+        });
     }
 
     return db;
 }
-
-

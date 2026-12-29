@@ -12,12 +12,12 @@ export default defineEventHandler(async (event) => {
   try {
     const db = await getDb();
 
-    const result = await db.run(
-      'UPDATE bill_member SET bill = ?, member = ?, amount = ?, is_paid = ? WHERE id = ?',
-      body.billId, body.memberId, body.amount, body.isPaid ? 1 : 0, id
-    );
+    const result = await db.execute({
+      sql: 'UPDATE bill_member SET bill = ?, member = ?, amount = ?, is_paid = ? WHERE id = ?',
+      args: [body.billId, body.memberId, body.amount, body.isPaid ? 1 : 0, id]
+    });
 
-    assertFound(result.changes, 'La factura por participante no existe');
+    assertFound(result.rowsAffected, 'La factura por participante no existe');
 
     return {
       id: id,
