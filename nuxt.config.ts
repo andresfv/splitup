@@ -9,6 +9,11 @@ export default defineNuxtConfig({
       '@nuxtjs/color-mode',
       'nuxt-auth-utils',
     ],
+  app: {
+    head: {
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    },
+  },
   css: ['~/assets/css/tailwind.css'],
   vite: {
     plugins: [tailwindcss()],
