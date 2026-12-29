@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const body = await validateBody(event, memberSchema);
 
   try {
-    const db = getDb();
+    const db = await getDb();
 
     const result = await db.execute({
       sql: 'UPDATE member SET name = ?, active = ? WHERE id = ?',

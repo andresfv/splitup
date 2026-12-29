@@ -5,7 +5,7 @@ import { getDb } from '../../utils/db';
  */
 export default defineEventHandler(async () => {
     try {
-    const db = getDb();
+    const db = await getDb();
     const { rows: billMembers } = await db.execute('SELECT * FROM bill_member');
     
     return billMembers.map(billMember => ({

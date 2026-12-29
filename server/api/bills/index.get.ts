@@ -6,7 +6,7 @@ import { getDb } from '../../utils/db';
 export default defineEventHandler(async () => {
     try {
         
-    const db = getDb();
+    const db = await getDb();
     const { rows: bills } = await db.execute(
         'SELECT b.id, b.amount, b.currency, b.is_paid, b.date, b.place as placeId FROM bill b');
     

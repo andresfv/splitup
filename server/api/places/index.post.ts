@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const body = await validateBody(event, placeSchema);
 
   try {
-    const db = getDb();
+    const db = await getDb();
 
     const result = await db.execute({
       sql: 'INSERT INTO place (name) VALUES (?)',

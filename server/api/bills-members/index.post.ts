@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const body = await validateBody(event, billMemberSchema);
 
   try {
-    const db = getDb();
+    const db = await getDb();
 
     const result = await db.execute({
       sql: 'INSERT INTO bill_member (bill, member, amount, is_paid) VALUES (?, ?, ?, ?)',

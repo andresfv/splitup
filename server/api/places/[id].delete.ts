@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   const id = getIdParam(event);
 
   try {
-    const db = getDb();
+    const db = await getDb();
 
     const result = await db.execute({ sql: 'DELETE FROM place WHERE id = ?', args: [id] });
 
