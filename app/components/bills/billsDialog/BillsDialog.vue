@@ -31,9 +31,27 @@
                             Monto
                         </Label>
 
-                        <MoneyInput v-model="billAmount" 
-                        :placeholder="'Ingrese el monto de la factura'" 
-                        required="true"/>
+                        <div class="flex items-center gap-2">
+                            <!-- Toggle de moneda ₡/$ -->
+                            <div class="flex shrink-0" role="group" aria-label="Moneda">
+                                <Button v-for="option in currencyOptions" :key="option.value"
+                                    type="button" size="sm"
+                                    :variant="billCurrency === option.value ? 'default' : 'outline'"
+                                    :class="option.value === 'CRC' ? 'rounded-r-none' : 'rounded-l-none'"
+                                    :title="option.title"
+                                    :aria-pressed="billCurrency === option.value"
+                                    @click="billCurrency = option.value">
+                                    {{ option.symbol }}
+                                </Button>
+                            </div>
+
+                            <MoneyInput v-model="billAmount"
+                            class="flex-1 min-w-0"
+                            :currency="billCurrency"
+                            :decimals="CURRENCY_CONFIG[billCurrency].decimals"
+                            :placeholder="'Ingrese el monto de la factura'"
+                            required="true"/>
+                        </div>
                     </div>
 
                     <div>
@@ -81,13 +99,20 @@ const splitUpStore = useSplitUpStore();
 const billPlace = ref<Place>({} as Place);
 const billDate = ref<Date | null>(null);
 const billAmount = ref(0);
+const billCurrency = ref<Currency>('CRC');
 const members = ref<Member[]>([]);
+
+const currencyOptions: { value: Currency; symbol: string; title: string }[] = [
+    { value: 'CRC', symbol: '₡', title: 'Colones' },
+    { value: 'USD', symbol: '$', title: 'Dólares' },
+];
 
 const handleClose = () => {
     emit('update:open', false);
     billPlace.value = {} as Place;
     billDate.value = null;
     billAmount.value = 0;
+    billCurrency.value = 'CRC';
     members.value = [];
 };
 
@@ -109,13 +134,28 @@ const handleSubmit = async () => {
         let bill = props.selectedBill;
         const isNewBill = bill == null;
 
-        billAmount.value = roundNumber(billAmount.value, { decimals: 0 });
+        const { decimals } = CURRENCY_CONFIG[billCurrency.value];
+        billAmount.value = roundNumber(billAmount.value, { decimals });
+
+        //Copia de la selección, el monto y la moneda antes de cualquier await, para que una
+        //actualización del store mientras se guarda no los sobrescriba
+        const selectedMembers = [...members.value];
+        const newAmount = billAmount.value;
+        const newCurrency = billCurrency.value;
+
+        //Al editar, los participantes solo se rehacen si cambió la selección o el monto.
+        //Si solo cambió la moneda, el comercio o la fecha se conservan sus montos y pagos
+        //(updateBill redondea los montos a los decimales de la moneda nueva)
+        const shouldRebuildMembers = isNewBill
+            || hasMembersSelectionChanged(selectedMembers, bill!.id)
+            || newAmount !== roundNumber(bill!.amount, { decimals });
 
         if (bill == null) {
            bill = await splitUpStore.addBill({
                 placeId: billPlace.value.id,
                 date: billDate.value,
                 amount: billAmount.value,
+                currency: newCurrency,
             } as Bill);
 
         } else {
@@ -124,17 +164,21 @@ const handleSubmit = async () => {
                 placeId: billPlace.value.id,
                 date: billDate.value,
                 amount: billAmount.value,
+                currency: newCurrency,
             } as Bill);
         }
-        
-        await addMemberToBill(members.value, bill);
-        
+
+        if (shouldRebuildMembers) {
+            await addMemberToBill(selectedMembers, bill ? { ...bill, amount: newAmount, currency: newCurrency } : bill);
+        }
+
         splitUpStore.getBills();
 
         if(isNewBill){
             //Limpia los campos del formulario después de guardar excepto el de fecha
             billPlace.value = {} as Place;
             billAmount.value = 0;
+            billCurrency.value = 'CRC';
             members.value = [];
         }else {
             handleClose();
@@ -145,19 +189,36 @@ const handleSubmit = async () => {
     }
 };
 
-watch(props, (newProps) => {
-    if(newProps.selectedBill){
-        billPlace.value = splitUpStore.places.find(p => p.id === newProps.selectedBill?.placeId) || {} as Place;
-        billDate.value = newProps.selectedBill?.date ? new Date(newProps.selectedBill.date) : null;
-        billAmount.value = newProps.selectedBill?.amount || 0;
+//Solo recarga el formulario al abrir el diálogo o cambiar de factura,
+//no cuando el store reemplaza el objeto de la factura al guardar
+watch(() => [props.open, props.selectedBill?.id], () => {
+    const selectedBill = props.selectedBill;
+    if(selectedBill){
+        billPlace.value = splitUpStore.places.find(p => p.id === selectedBill.placeId) || {} as Place;
+        billDate.value = selectedBill.date ? new Date(selectedBill.date) : null;
+        billAmount.value = selectedBill.amount || 0;
+        billCurrency.value = selectedBill.currency ?? 'CRC';
         members.value = loadSelectedMembers.value;
     }else {
         billPlace.value = {} as Place;
-        billDate.value = null; 
+        billDate.value = null;
         billAmount.value = 0;
+        billCurrency.value = 'CRC';
         members.value = [];
     }
 });
+
+/**
+ * Indica si los miembros seleccionados en el formulario son distintos a los participantes guardados de la factura.
+ * @param selectedMembers Miembros seleccionados en el formulario.
+ * @param billId ID de la factura.
+ */
+const hasMembersSelectionChanged = (selectedMembers: Member[], billId: number) => {
+    const savedIds = new Set(localBillMembers.value.filter(bm => bm.billId === billId).map(bm => bm.memberId));
+    const selectedIds = new Set(selectedMembers.map(m => m.id));
+
+    return savedIds.size !== selectedIds.size || [...selectedIds].some(id => !savedIds.has(id));
+};
 
 /**
  * Agrega o elimina miembros de una factura según la selección actual.
@@ -177,13 +238,17 @@ const addMemberToBill = async (selectedMembers: Member[], bill: Bill | undefined
         await splitUpStore.deleteBillMember(deletedBillMember);
     }
 
+    //Distribuye el monto de la factura entre los miembros seleccionados; el residuo del redondeo
+    //se reparte de a una unidad mínima de la moneda (₡1 o $0.01)
+    const amountsPerMember = splitAmount(bill.amount, selectedMembers.length, CURRENCY_CONFIG[bill.currency].decimals);
+
     //Luego agregamos todos los miembros seleccionados en interfaz a la factura en DB
-    for (const newBillMember of selectedMembers) {
+    for (const [i, newBillMember] of selectedMembers.entries()) {
         await splitUpStore.addBillMember(
             {
                 billId: bill.id,
                 memberId: newBillMember.id,
-                amount: roundNumber(bill.amount / selectedMembers.length, { decimals: 0 }), //Distribuye el monto de la factura entre los miembros seleccionados
+                amount: amountsPerMember[i],
             } as BillMember
         );
     }

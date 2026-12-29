@@ -1,17 +1,64 @@
 import { toast } from 'vue-sonner';
 
 //TODO: Mejorar validaciones del lado del servidor, de forma que devuelva errores más especificos con status 400
+
 export const useSplitUpStore = defineStore('split-up', () => {
+
+    // En SSR reenvía la cookie de sesión de la request a la API; en el cliente equivale a $fetch.
+    const apiFetch = useRequestFetch();
 
     // ***BILLS FILTER DATES***
     const fromDate = ref<Date | null>(normalizeDate(getFirstDayOfCurrentMonth()));
     const toDate = ref<Date | null>(normalizeDate(getLastDayOfCurrentMonth()));
 
+    // ***BILLS FILTER***
+    const DEFAULT_BILLS_FILTER: BillsFilterDTO = {
+        status: 'all',
+        currency: null,
+        placeId: null,
+        memberId: null,
+        sortByPlace: 'none',
+    };
+
+    //Filtros aplicados en la pantalla de facturas, se mantienen al navegar entre pantallas
+    const billsFilter = ref<BillsFilterDTO>({ ...DEFAULT_BILLS_FILTER });
+
+    const applyBillsFilter = (filter: BillsFilterDTO) => {
+        billsFilter.value = { ...filter };
+    };
+
+    const resetBillsFilter = () => {
+        billsFilter.value = { ...DEFAULT_BILLS_FILTER };
+    };
+
+    // ***BILL MEMBERS FILTER***
+    const DEFAULT_BILL_MEMBERS_FILTER: BillMembersFilterDTO = {
+        status: 'all',
+        currency: null,
+        placeId: null,
+        memberId: null,
+        sortBy: 'none',
+    };
+
+    //Filtros aplicados en la pantalla de facturas por participante, se mantienen al navegar entre pantallas
+    const billMembersFilter = ref<BillMembersFilterDTO>({ ...DEFAULT_BILL_MEMBERS_FILTER });
+
+    //Al cambiar los filtros se deseleccionan los items para no sumar items ocultos
+    const applyBillMembersFilter = (filter: BillMembersFilterDTO) => {
+        billMembersFilter.value = { ...filter };
+        clearBillMembersSelected();
+    };
+
+    const resetBillMembersFilter = () => {
+        billMembersFilter.value = { ...DEFAULT_BILL_MEMBERS_FILTER };
+        clearBillMembersSelected();
+    };
+
     // ***MEMBERS***
     const members = ref<Member[]>([]);
 
     const getMembers = async () => {
-        members.value = await $fetch<Member[]>('/api/members');
+        members.value = await apiFetch<Member[]>('/api/members');
     };
 
     const addMember = async (member?: Member) => {
@@ -37,7 +84,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            const newMember: Member = await $fetch<Member>('/api/members', {
+            const newMember: Member = await apiFetch<Member>('/api/members', {
                 method: 'POST',
                 body: { name: memberName.trim(), active: member?.active ?? false }
             })
@@ -77,7 +124,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            await $fetch(`/api/members/${member.id}`, {
+            await apiFetch(`/api/members/${member.id}`, {
                 method: 'PUT',
                 body: {
                     name: member.name.trim(),
@@ -111,7 +158,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            await $fetch<string>(`/api/members/${member.id}`, {
+            await apiFetch<string>(`/api/members/${member.id}`, {
                 method: 'DELETE',
             });
 
@@ -128,7 +175,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
     const places = ref<Place[]>([]);
 
     const getPlaces = async () => {
-        places.value = await $fetch<Place[]>('/api/places');
+        places.value = await apiFetch<Place[]>('/api/places');
     };
 
     const addPlace = async (place?: Place) => {
@@ -155,7 +202,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            const newPlace: Place = await $fetch<Place>('/api/places', {
+            const newPlace: Place = await apiFetch<Place>('/api/places', {
                 method: 'POST',
                 body: { name: placeName.trim() }
             })
@@ -197,7 +244,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            const updatedPlace = await $fetch<Place>(`/api/places/${place.id}`, {
+            const updatedPlace = await apiFetch<Place>(`/api/places/${place.id}`, {
                 method: 'PUT',
                 body: {
                     name: place.name.trim(),
@@ -228,7 +275,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
-            await $fetch<string>(`/api/places/${place.id}`, {
+            await apiFetch<string>(`/api/places/${place.id}`, {
                 method: 'DELETE',
             });
 
@@ -243,19 +290,20 @@ export const useSplitUpStore = defineStore('split-up', () => {
     const bills = ref<Bill[]>([]);
 
     const getBills = async () => {
-        bills.value = await $fetch<Bill[]>('/api/bills');
+        bills.value = await apiFetch<Bill[]>('/api/bills');
 
     };
 
     const addBill = async (bill: Bill) => {
         try {
             if (!bill == null) return;
-            const newBill: Bill = await $fetch<Bill>('/api/bills', {
+            const newBill: Bill = await apiFetch<Bill>('/api/bills', {
                 method: 'POST',
                 body: {
                     placeId: bill.placeId,
                     date: bill.date,
                     amount: bill.amount,
+                    currency: bill.currency,
                 }
             })
 
@@ -270,6 +318,12 @@ export const useSplitUpStore = defineStore('split-up', () => {
         };
     };
 
+    /**
+     * Actualiza una factura. Si cambia la moneda, se conservan los montos de la factura y de sus participantes,
+     * redondeados a los decimales de la moneda nueva (p. ej. al pasar de USD a CRC quedan en enteros).
+     * No se recalcula el reparto, para no perder ajustes manuales de montos.
+     * @param bill La factura con los valores nuevos.
+     */
     const updateBill = async (bill: Bill) => {
         try {
             // Validar que la factura existe
@@ -278,18 +332,28 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 return;
             }
 
+            const previousCurrency = bills.value.find(b => b.id === bill.id)?.currency;
+            const currencyChanged = previousCurrency !== undefined && previousCurrency !== bill.currency;
+            const { decimals } = CURRENCY_CONFIG[bill.currency];
+
+            // Al cambiar de moneda el monto se redondea antes de validarlo, por si queda en 0
+            if (currencyChanged) {
+                bill = { ...bill, amount: roundNumber(bill.amount, { decimals }) };
+            }
+
             // Validar monto
             if (!bill.amount) {
                 toast.error('El monto de la factura es requerido');
                 return;
             }
 
-            const updatedBill = await $fetch<Bill>(`/api/bills/${bill.id}`, {
+            const updatedBill = await apiFetch<Bill>(`/api/bills/${bill.id}`, {
                 method: 'PUT',
                 body: {
                     placeId: bill.placeId,
                     date: new Date (bill.date),
                     amount: bill.amount,
+                    currency: bill.currency,
                 }
             });
 
@@ -299,6 +363,15 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 bills.value = bills.value.map(b =>
                     b.id === updatedBill.id ? updatedBill : b
                 );
+            }
+
+            // Al cambiar de moneda solo se actualizan los participantes cuyo monto cambia al redondear
+            if (currencyChanged) {
+                const roundedBillMembers = getBillMembersByBillId(bill.id)
+                    .filter(bm => roundNumber(bm.amount, { decimals }) !== bm.amount)
+                    .map(bm => ({ ...bm, amount: roundNumber(bm.amount, { decimals }) }));
+
+                await Promise.all(roundedBillMembers.map(bm => updateBillMember(bm)));
             }
 
             toast.success('Factura actualizada correctamente');
@@ -322,7 +395,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
                 await deleteBillMember(bm);
             }
 
-            await $fetch<string>(`/api/bills/${bill.id}`, {
+            await apiFetch<string>(`/api/bills/${bill.id}`, {
                 method: 'DELETE',
             });
 
@@ -361,6 +434,50 @@ export const useSplitUpStore = defineStore('split-up', () => {
     }
 
     /**
+     * Obtiene las facturas dentro de un rango de fechas aplicando los filtros y el ordenamiento de billsFilter.
+     * @param fromDate Fecha de inicio del rango.
+     * @param toDate Fecha de fin del rango.
+     * @returns Lista de facturas filtradas y ordenadas.
+     */
+    const getFilteredBills = (fromDate: Date | null, toDate: Date | null) => {
+        const { status, currency, placeId, memberId, sortByPlace } = billsFilter.value;
+
+        //IDs de facturas que tienen al menos un participante y las del participante seleccionado
+        const billIdsWithMembers = new Set(billMembers.value.map(bm => bm.billId));
+        const billIdsByMember = new Set(
+            billMembers.value.filter(bm => bm.memberId === memberId).map(bm => bm.billId)
+        );
+
+        const filteredBills = getBillsBetweenDates(fromDate, toDate).filter(bill => {
+            if (status === 'paid' && !isBillPaid(bill.id)) return false;
+            if (status === 'pending' && isBillPaid(bill.id)) return false;
+
+            if (currency !== null && bill.currency !== currency) return false;
+
+            if (placeId !== null && bill.placeId !== placeId) return false;
+
+            if (memberId === 'none' && billIdsWithMembers.has(bill.id)) return false;
+            if (typeof memberId === 'number' && !billIdsByMember.has(bill.id)) return false;
+
+            return true;
+        });
+
+        if (sortByPlace === 'none') {
+            return filteredBills;
+        }
+
+        const placesMap = new Map(places.value.map(p => [p.id, p.name]));
+        const direction = sortByPlace === 'asc' ? 1 : -1;
+
+        //Ordena por nombre de comercio, en caso de empate se mantiene el orden por fecha
+        return filteredBills.sort((a, b) => {
+            const placeA = placesMap.get(a.placeId) ?? '';
+            const placeB = placesMap.get(b.placeId) ?? '';
+            return direction * placeA.localeCompare(placeB, 'es', { sensitivity: 'base' });
+        });
+    }
+
+    /**
      * Obtiene un resumen de una factura específica, incluyendo el total, lo pagado, lo pendiente, la cantidad de miembros asociados y el total de los seleccionados.
      * @param billId El ID de la factura para la cual se desea obtener el resumen.
      * @returns Un objeto BillSummaryDTO con los detalles del resumen de la factura. Si la factura no existe, devuelve un resumen con valores en cero.
@@ -388,10 +505,13 @@ export const useSplitUpStore = defineStore('split-up', () => {
         const billAmount = bill.amount ?? 0;
         const pendingAmount = billAmount - paidAmount;
 
+        //Se redondea a los decimales de la moneda para evitar errores de punto flotante en USD (ej. mostrar -$0,00)
+        const { decimals } = CURRENCY_CONFIG[bill.currency];
+
         return {
             total: billAmount,
-            paid: paidAmount,
-            pending: pendingAmount,
+            paid: roundNumber(paidAmount, { decimals }),
+            pending: roundNumber(pendingAmount, { decimals }),
             count: billMembersByBill.length
         };
     }
@@ -399,10 +519,15 @@ export const useSplitUpStore = defineStore('split-up', () => {
     // ***BILL_MEMBERS***
     const billMembers = ref<BillMember[]>([]);
 
-    const billMembersSelected = ref<BillMember[]>([]);
+    //Se guardan solo los IDs para que los montos se tomen siempre de billMembers (incluso tras editar)
+    const billMembersSelectedIds = ref<number[]>([]);
+
+    const billMembersSelected = computed<BillMember[]>(() =>
+        billMembers.value.filter(bm => billMembersSelectedIds.value.includes(bm.id))
+    );
 
     const getBillMembers = async () => {
-        billMembers.value = await $fetch<BillMember[]>('/api/bills-members');
+        billMembers.value = await apiFetch<BillMember[]>('/api/bills-members');
     };
 
     const getBillMembersByBillId = (billId: number) => {
@@ -412,7 +537,7 @@ export const useSplitUpStore = defineStore('split-up', () => {
     const addBillMember = async (billMember: BillMember) => {
         try {
             if (!billMember == null) return;
-            const newBillMember: BillMember = await $fetch<BillMember>('/api/bills-members', {
+            const newBillMember: BillMember = await apiFetch<BillMember>('/api/bills-members', {
                 method: 'POST',
                 body: {
                     billId: billMember.billId,
@@ -432,9 +557,9 @@ export const useSplitUpStore = defineStore('split-up', () => {
         };
     };
 
-    const updateBillMember = async (billMember: BillMember) => {
+    const updateBillMember = async (billMember: BillMember): Promise<boolean> => {
         try {
-            const updatedBill = await $fetch<BillMember>(`/api/bills-members/${billMember.id}`, {
+            const updatedBill = await apiFetch<BillMember>(`/api/bills-members/${billMember.id}`, {
                 method: 'PUT',
                 body: {
                     billId: billMember.billId,
@@ -452,14 +577,16 @@ export const useSplitUpStore = defineStore('split-up', () => {
                     b.id === updatedBill.id ? updatedBill : b
                 );
             }
+            return true;
         } catch (e) {
             handleFetchError(e);
+            return false;
         }
     };
 
     const deleteBillMember = async (billMember: BillMember) => {
         try {
-            await $fetch<string>(`/api/bills-members/${billMember.id}`, {
+            await apiFetch<string>(`/api/bills-members/${billMember.id}`, {
                 method: 'DELETE',
             });
 
@@ -469,21 +596,26 @@ export const useSplitUpStore = defineStore('split-up', () => {
         };
     };
 
-    const isBillPaid = (billId: number) => {
-        const billMembersByBill = getBillMembersByBillId(billId);
-        let paidAmount = 0;
-        
-        for (const bm of billMembersByBill) {
-            if (bm.isPaid) {
-                paidAmount += bm.amount;
-            }
-        }
+    /**
+     * Obtiene el estado de pago de una factura. Una diferencia de hasta la tolerancia de su moneda
+     * (CURRENCY_CONFIG: ₡1 o $0.01, por redondeo al repartir montos) se considera pagada.
+     * @param billId El ID de la factura.
+     * @returns 'pending' si falta más de la tolerancia, 'overpaid' si sobra más de la tolerancia, si no 'paid'.
+     */
+    const getBillStatus = (billId: number): BillStatus => {
+        const currency = bills.value.find(b => b.id === billId)?.currency ?? 'CRC';
+        const { decimals, tolerance } = CURRENCY_CONFIG[currency];
 
-        const bill = bills.value.find(b => b.id === billId);
-        const billAmount = bill?.amount ?? 0;
-        
-        return billAmount <= paidAmount;
+        //Se redondea a los decimales de la moneda para evitar errores de punto flotante (ej. 3.34 - 3.33 = 0.010000000000000231)
+        const pending = roundNumber(getBillSumary(billId).pending, { decimals });
+
+        if (pending > tolerance) return 'pending';
+        if (pending < -tolerance) return 'overpaid';
+        return 'paid';
     }
+
+    //Las facturas sobrepagadas también se consideran pagadas
+    const isBillPaid = (billId: number) => getBillStatus(billId) !== 'pending';
 
     /**
      * Inicializa los datos necesarios para la aplicación, como miembros, comercios, facturas y relaciones factura-miembro. 
@@ -514,6 +646,32 @@ export const useSplitUpStore = defineStore('split-up', () => {
         billMember.amount = billItem.amount;
 
         updateBillMember(billMember);
+    }
+
+    /**
+     * Actualiza en bloque el monto y el estado de pago de varias facturas de un miembro.
+     * Muestra un mensaje de éxito solo si todas las actualizaciones fueron correctas.
+     * @param billItems Lista de facturas con los valores editados.
+     */
+    async function updateBillItems(billItems: BillMemberDetailsDTO[]) {
+        if (!billItems.length) return;
+
+        const results = await Promise.all(
+            billItems.map(billItem => {
+                const billMember = billMembers.value.find(b => b.id === billItem.id);
+                if (!billMember) return Promise.resolve(false);
+
+                return updateBillMember({
+                    ...billMember,
+                    amount: billItem.amount,
+                    isPaid: billItem.isPaid,
+                });
+            })
+        );
+
+        if (results.every(Boolean)) {
+            toast.success('Facturas actualizadas correctamente');
+        }
     }
 
     /**
@@ -582,9 +740,11 @@ export const useSplitUpStore = defineStore('split-up', () => {
 
             billItems.push({
                 id: billMember.id,
+                placeId: bill.placeId,
                 placeName: place.name,
                 date: new Date (bill.date),
                 amount: billMember.amount,
+                currency: bill.currency,
                 isPaid: billMember.isPaid,
                 isSelected: false
             });
@@ -594,36 +754,108 @@ export const useSplitUpStore = defineStore('split-up', () => {
     }
 
     /**
-     * Calcula el monto total de las facturas de un miembro dentro de un rango de fechas.
-     * @param memberId El ID del miembro para el cual se desea calcular el monto.
+     * Obtiene los items de facturas de un miembro dentro de un rango de fechas aplicando los filtros y el ordenamiento de billMembersFilter.
+     * @param memberId El ID del miembro para el cual se desean obtener los items.
      * @param fromDate Fecha de inicio del rango.
      * @param toDate Fecha de fin del rango.
-     * @returns Monto total de las facturas del miembro dentro del rango de fechas.
+     * @returns Lista de items filtrados y ordenados.
      */
-    function getMemberBillSummary(memberId: number, fromDate: Date, toDate: Date): BillSummaryDTO {
-        const billItems = getMemberBillItemsBetweenDates(memberId, fromDate, toDate);
+    function getFilteredMemberBillItems(memberId: number, fromDate: Date, toDate: Date): BillMemberDetailsDTO[] {
+        const { status, currency, placeId, sortBy } = billMembersFilter.value;
 
-        let total = 0;
-        let paid = 0;
-        let pending = 0;
+        const billItems = getMemberBillItemsBetweenDates(memberId, fromDate, toDate).filter(item => {
+            if (status === 'paid' && !item.isPaid) return false;
+            if (status === 'pending' && item.isPaid) return false;
+
+            if (currency !== null && item.currency !== currency) return false;
+
+            if (placeId !== null && item.placeId !== placeId) return false;
+
+            return true;
+        });
+
+        switch (sortBy) {
+            case 'place-asc':
+                return billItems.sort((a, b) => a.placeName.localeCompare(b.placeName, 'es', { sensitivity: 'base' }));
+            case 'place-desc':
+                return billItems.sort((a, b) => b.placeName.localeCompare(a.placeName, 'es', { sensitivity: 'base' }));
+            case 'date-asc':
+                return billItems.sort((a, b) => a.date.getTime() - b.date.getTime());
+            case 'date-desc':
+                return billItems.sort((a, b) => b.date.getTime() - a.date.getTime());
+            default:
+                return billItems;
+        }
+    }
+
+    /**
+     * Calcula el resumen (total, pagado, pendiente y cantidad) de las facturas filtradas de un miembro
+     * dentro de un rango de fechas, separado por moneda.
+     * @param memberId El ID del miembro para el cual se desea calcular el resumen.
+     * @param fromDate Fecha de inicio del rango.
+     * @param toDate Fecha de fin del rango.
+     * @returns Resumen por moneda. Solo contiene las monedas con ítems, en el orden de CURRENCY_CONFIG (CRC y luego USD).
+     */
+    function getMemberBillSummary(memberId: number, fromDate: Date, toDate: Date): BillSummaryByCurrencyDTO {
+        const billItems = getFilteredMemberBillItems(memberId, fromDate, toDate);
+        const summaryByCurrency: BillSummaryByCurrencyDTO = {};
 
         for (const item of billItems) {
+            const summary = summaryByCurrency[item.currency] ??= { total: 0, paid: 0, pending: 0, count: 0 };
 
-            total += item.amount;
+            summary.total += item.amount;
+            summary.count++;
 
             if (item.isPaid) {
-                paid += item.amount;
+                summary.paid += item.amount;
             } else {
-                pending += item.amount;
+                summary.pending += item.amount;
             }
         }
 
-        return {
-            total,
-            paid,
-            pending,
-            count: billItems.length
-        };
+        return sortAndRoundByCurrency(summaryByCurrency, (summary, decimals) => ({
+            total: roundNumber(summary.total, { decimals }),
+            paid: roundNumber(summary.paid, { decimals }),
+            pending: roundNumber(summary.pending, { decimals }),
+            count: summary.count
+        }));
+    }
+
+    /**
+     * Calcula el monto de los items seleccionados de un miembro, separado por moneda.
+     * Solo se totalizan los items seleccionados que se muestran con los filtros vigentes
+     * (p. ej. un item pagado con filtro "pendiente" ya no cuenta).
+     * @param memberId El ID del miembro.
+     * @param fromDate Fecha de inicio del rango.
+     * @param toDate Fecha de fin del rango.
+     * @returns Monto seleccionado por moneda. Solo contiene las monedas con items seleccionados, en el orden de CURRENCY_CONFIG.
+     */
+    function getMemberSelectedAmountByCurrency(memberId: number, fromDate: Date, toDate: Date): Partial<Record<Currency, number>> {
+        const selectedIds = new Set(billMembersSelectedIds.value);
+        const amountByCurrency: Partial<Record<Currency, number>> = {};
+
+        for (const item of getFilteredMemberBillItems(memberId, fromDate, toDate)) {
+            if (!selectedIds.has(item.id)) continue;
+            amountByCurrency[item.currency] = (amountByCurrency[item.currency] ?? 0) + item.amount;
+        }
+
+        return sortAndRoundByCurrency(amountByCurrency, (amount, decimals) => roundNumber(amount, { decimals }));
+    }
+
+    /**
+     * Ordena un objeto indexado por moneda según CURRENCY_CONFIG (CRC y luego USD) y aplica `round`
+     * a cada valor con los decimales de su moneda, para evitar errores de punto flotante en las sumas.
+     */
+    function sortAndRoundByCurrency<T>(byCurrency: Partial<Record<Currency, T>>, round: (value: T, decimals: number) => T): Partial<Record<Currency, T>> {
+        const sorted: Partial<Record<Currency, T>> = {};
+
+        for (const currency of Object.keys(CURRENCY_CONFIG) as Currency[]) {
+            const value = byCurrency[currency];
+            if (value === undefined) continue;
+            sorted[currency] = round(value, CURRENCY_CONFIG[currency].decimals);
+        }
+
+        return sorted;
     }
     
     /**
@@ -652,31 +884,41 @@ export const useSplitUpStore = defineStore('split-up', () => {
 
             if (membersCount === 0) { continue; }
             
-            const amountPerMember =  bill.amount / membersCount;
-            for(const billMember of billMemberByBill){
-                billMember.amount = amountPerMember;
+            //Montos con los decimales de la moneda cuya suma es exactamente el monto de la factura
+            const amountsPerMember = splitAmount(bill.amount, membersCount, CURRENCY_CONFIG[bill.currency].decimals);
+            billMemberByBill.forEach((billMember, i) => {
+                billMember.amount = amountsPerMember[i]!;
                 updateBillMember(billMember);
-            }
+            });
         }
     }
 
     function addBillMemberToSelected(billMemberDto: BillMemberDetailsDTO) {
-        const billMemberItem = billMembers.value.find(bm => bm.id === billMemberDto.id);
         if (billMemberDto.isSelected) {
-            billMembersSelected.value.push(billMemberItem as BillMember);
+            billMembersSelectedIds.value.push(billMemberDto.id);
         }else{
-            billMembersSelected.value = billMembersSelected.value.filter(bm => bm.id !== billMemberDto.id);
+            billMembersSelectedIds.value = billMembersSelectedIds.value.filter(id => id !== billMemberDto.id);
         }
     }
+
+    function clearBillMembersSelected() {
+        billMembersSelectedIds.value = [];
+    }
+
+    //Al cambiar el rango de fechas se deseleccionan todas las facturas
+    watch([fromDate, toDate], clearBillMembersSelected);
 
     return {
         //---properties---
         fromDate,
         toDate,
+        billsFilter,
+        billMembersFilter,
         members,
         places,
         bills,
         billMembers,
+        billMembersSelectedIds,
         billMembersSelected,
 
         //---actions---
@@ -698,8 +940,12 @@ export const useSplitUpStore = defineStore('split-up', () => {
         updateBill,
         deleteBill,
         getBillsBetweenDates,
+        getFilteredBills,
+        applyBillsFilter,
+        resetBillsFilter,
         getBillSumary,
         isBillPaid,
+        getBillStatus,
 
         //billMembers
         getBillMembers,
@@ -707,11 +953,17 @@ export const useSplitUpStore = defineStore('split-up', () => {
         updateBillMember,
         deleteBillMember,
         updateBillItem,
+        updateBillItems,
         addBillMemberToSelected,
+        clearBillMembersSelected,
 
         //billItems
         getMemberBillItemsBetweenDates,
+        getFilteredMemberBillItems,
         getMemberBillSummary,
+        getMemberSelectedAmountByCurrency,
+        applyBillMembersFilter,
+        resetBillMembersFilter,
         splitBillAmountsEquallyBetweenMembers,
         payAllBillMemberItems,
 
